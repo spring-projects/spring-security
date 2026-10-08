@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
@@ -42,6 +43,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -94,6 +96,8 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.TestOAuth2Authorizations;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2RefreshTokenAuthenticationProvider;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenSingleUseRegistry;
 import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.client.JdbcRegisteredClientRepository.RegisteredClientParametersMapper;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
@@ -131,6 +135,8 @@ public class OAuth2RefreshTokenGrantTests {
 	private static final String DEFAULT_TOKEN_REVOCATION_ENDPOINT_URI = "/oauth2/revoke";
 
 	private static final String AUTHORITIES_CLAIM = "authorities";
+
+	private static final ConcurrentMapCache TOKEN_SINGLE_USE_CACHE = new ConcurrentMapCache("token-single-use");
 
 	private static EmbeddedDatabase db;
 
@@ -255,6 +261,45 @@ public class OAuth2RefreshTokenGrantTests {
 		OAuth2Authorization updatedAuthorization = this.authorizationService.findById(authorization.getId());
 		OAuth2Authorization.Token<OAuth2AccessToken> accessToken = updatedAuthorization.getAccessToken();
 		assertThat(accessToken.isActive()).isTrue();
+	}
+
+	@Test
+	public void requestWhenRefreshTokenRequestThenCacheUsedAndRefreshTokenCannotBeUsedConcurrently() throws Exception {
+		this.spring.register(AuthorizationServerConfigurationWithTokenSingleUseRegistry.class).autowire();
+		TOKEN_SINGLE_USE_CACHE.clear();
+
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		this.registeredClientRepository.save(registeredClient);
+
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		this.authorizationService.save(authorization);
+
+		String basicAuth = "Basic "
+				+ encodeBasicAuth(registeredClient.getClientId(), registeredClient.getClientSecret());
+
+		// A refresh token can be used again once the previous request has completed
+		for (int i = 0; i < 2; i++) {
+			this.mvc
+				.perform(post(DEFAULT_TOKEN_ENDPOINT_URI).params(getRefreshTokenRequestParameters(authorization))
+					.header(HttpHeaders.AUTHORIZATION, basicAuth))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.access_token").isNotEmpty());
+		}
+
+		// The claim is released after the request completes
+		assertThat(((Map<?, ?>) TOKEN_SINGLE_USE_CACHE.getNativeCache())).isEmpty();
+
+		// A request that is in flight has claimed the refresh token
+		OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry(TOKEN_SINGLE_USE_CACHE);
+		assertThat(tokenSingleUseRegistry.claim(authorization.getRefreshToken().getToken(), null)).isTrue();
+
+		this.mvc
+			.perform(post(DEFAULT_TOKEN_ENDPOINT_URI).params(getRefreshTokenRequestParameters(authorization))
+				.header(HttpHeaders.AUTHORIZATION, basicAuth))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.error").value("invalid_grant"));
+
+		assertThat(tokenSingleUseRegistry.isReplayed(authorization.getRefreshToken().getToken())).isTrue();
 	}
 
 	// gh-1430
@@ -520,6 +565,37 @@ public class OAuth2RefreshTokenGrantTests {
 		@Bean
 		PasswordEncoder passwordEncoder() {
 			return NoOpPasswordEncoder.getInstance();
+		}
+
+	}
+
+	@EnableWebSecurity
+	@Configuration(proxyBeanMethods = false)
+	static class AuthorizationServerConfigurationWithTokenSingleUseRegistry extends AuthorizationServerConfiguration {
+
+		// @formatter:off
+		@Bean
+		SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
+			http
+					.oauth2AuthorizationServer((authorizationServer) ->
+							authorizationServer
+									.tokenEndpoint((tokenEndpoint) ->
+											tokenEndpoint.authenticationProviders(configureAuthenticationProviders()))
+					)
+					.authorizeHttpRequests((authorize) ->
+							authorize.anyRequest().authenticated()
+					);
+			return http.build();
+		}
+		// @formatter:on
+
+		private Consumer<List<AuthenticationProvider>> configureAuthenticationProviders() {
+			return (authenticationProviders) -> authenticationProviders.forEach((authenticationProvider) -> {
+				if (authenticationProvider instanceof OAuth2RefreshTokenAuthenticationProvider refreshTokenAuthenticationProvider) {
+					refreshTokenAuthenticationProvider
+						.setTokenSingleUseRegistry(new OAuth2TokenSingleUseRegistry(TOKEN_SINGLE_USE_CACHE));
+				}
+			});
 		}
 
 	}
