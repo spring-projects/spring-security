@@ -22,6 +22,7 @@ import java.security.MessageDigest;
 import java.security.Principal;
 import java.security.PublicKey;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,6 +74,7 @@ import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2RefreshToken;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
@@ -265,7 +267,11 @@ public class OAuth2RefreshTokenGrantTests {
 			.build();
 		this.registeredClientRepository.save(registeredClient);
 
-		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = new OAuth2RefreshToken("refresh-token", Instant.now(),
+				Instant.now().plus(1, ChronoUnit.HOURS));
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient)
+			.refreshToken(refreshToken)
+			.build();
 		this.authorizationService.save(authorization);
 
 		this.mvc
@@ -297,8 +303,11 @@ public class OAuth2RefreshTokenGrantTests {
 		Map<String, Object> cnfClaim = new HashMap<>();
 		cnfClaim.put("jkt", TestJwks.DEFAULT_EC_JWK.toPublicJWK().computeThumbprint().toString());
 		accessTokenClaims.put("cnf", cnfClaim);
+		OAuth2RefreshToken refreshToken = new OAuth2RefreshToken("refresh-token", Instant.now(),
+				Instant.now().plus(1, ChronoUnit.HOURS));
 		OAuth2Authorization authorization = TestOAuth2Authorizations
 			.authorization(registeredClient, accessToken, accessTokenClaims)
+			.refreshToken(refreshToken)
 			.build();
 		this.authorizationService.save(authorization);
 
@@ -331,7 +340,11 @@ public class OAuth2RefreshTokenGrantTests {
 			.build();
 		this.registeredClientRepository.save(registeredClient);
 
-		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = new OAuth2RefreshToken("refresh-token", Instant.now(),
+				Instant.now().plus(1, ChronoUnit.HOURS));
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient)
+			.refreshToken(refreshToken)
+			.build();
 		this.authorizationService.save(authorization);
 
 		String tokenEndpointUri = "http://localhost" + DEFAULT_TOKEN_ENDPOINT_URI;
@@ -364,8 +377,11 @@ public class OAuth2RefreshTokenGrantTests {
 		Map<String, Object> cnfClaim = new HashMap<>();
 		cnfClaim.put("jkt", computeSHA256(publicKey));
 		accessTokenClaims.put("cnf", cnfClaim);
+		OAuth2RefreshToken refreshToken = new OAuth2RefreshToken("refresh-token", Instant.now(),
+				Instant.now().plus(1, ChronoUnit.HOURS));
 		OAuth2Authorization authorization = TestOAuth2Authorizations
 			.authorization(registeredClient, accessToken, accessTokenClaims)
+			.refreshToken(refreshToken)
 			.build();
 		this.authorizationService.save(authorization);
 
