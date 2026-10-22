@@ -192,6 +192,28 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
 		}
 
+		// If refresh token rotation is enabled, the authorization may be stale, as a
+		// concurrent request could have processed
+		// the refresh token (and released its claim) after the authorization was
+		// retrieved but before the refresh token was claimed. Re-retrieve the
+		// authorization now that the claim is held, so that the refresh token is
+		// validated against its latest state.
+		if (!registeredClient.getTokenSettings().isReuseRefreshTokens()) {
+			OAuth2Authorization latestAuthorization = this.authorizationService
+				.findByToken(refreshTokenAuthentication.getRefreshToken(), OAuth2TokenType.REFRESH_TOKEN);
+			if (latestAuthorization == null || latestAuthorization.getRefreshToken() == null
+					|| !latestAuthorization.getRefreshToken().isActive()) {
+				this.tokenSingleUseRegistry.release(refreshToken.getToken());
+				if (this.logger.isDebugEnabled()) {
+					this.logger.debug(LogMessage.format(
+							"Invalid request: refresh_token is no longer active" + " for registered client '%s'",
+							registeredClient.getId()));
+				}
+				throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+			}
+			authorization = latestAuthorization;
+		}
+
 		if (scopes.isEmpty()) {
 			scopes = authorizedScopes;
 		}
@@ -215,7 +237,6 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 
 		try {
 			authorization = generateTokensThenSave(authorization, tokenContextBuilder);
-			this.tokenSingleUseRegistry.release(refreshToken.getToken());
 		}
 		catch (Exception ex) {
 			// The refresh token was not processed, release the claim so it can be used
@@ -239,6 +260,9 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 			}
 			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
 		}
+
+		// Release the claim so it can be used again
+		this.tokenSingleUseRegistry.release(refreshToken.getToken());
 
 		Assert.notNull(authorization.getAccessToken(), "accessToken cannot be null");
 		OAuth2AccessToken accessToken = authorization.getAccessToken().getToken();
