@@ -31,6 +31,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.nimbusds.jose.jwk.JWKSet;
@@ -737,6 +738,97 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 	}
 
 	@Test
+	public void authenticateWhenRotationEnabledAndRefreshTokenInvalidatedAfterRetrievedThenDeniedAndClaimReleased() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+			.tokenSettings(TokenSettings.builder().reuseRefreshTokens(false).build())
+			.build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		OAuth2Authorization invalidated = OAuth2Authorization.from(authorization).invalidate(refreshToken).build();
+		// A concurrent request processed the refresh token after it was first retrieved
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization, invalidated);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+
+		verify(this.authorizationService, never()).save(any());
+		assertThat(singleUseRegistry.claim(refreshToken, null)).isTrue();
+	}
+
+	@Test
+	public void authenticateWhenRotationEnabledAndAuthorizationRemovedAfterRetrievedThenDenied() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+			.tokenSettings(TokenSettings.builder().reuseRefreshTokens(false).build())
+			.build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization, (OAuth2Authorization) null);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+
+		verify(this.authorizationService, never()).save(any());
+	}
+
+	@Test
+	public void authenticateWhenRotationEnabledThenAuthorizationRetrievedAgainAfterClaim() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+			.tokenSettings(TokenSettings.builder().reuseRefreshTokens(false).build())
+			.build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+
+		verify(this.authorizationService, times(2)).findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN));
+	}
+
+	@Test
+	public void authenticateWhenRotationDisabledThenAuthorizationNotRetrievedAgainAfterClaim() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+
+		verify(this.authorizationService, times(1)).findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN));
+	}
+
+	@Test
 	public void authenticateWhenRefreshTokenReplayedWhileRedeemingThenIssuedTokensRevoked() {
 		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
 		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
@@ -767,10 +859,33 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 		assertThat(first.getRefreshToken().isInvalidated()).isFalse();
 		assertThat(second.getAccessToken().isInvalidated()).isTrue();
 		assertThat(second.getRefreshToken().isInvalidated()).isTrue();
+		// The claim is not released, as the tokens were revoked
+		assertThat(singleUseRegistry.claim(refreshToken, null)).isFalse();
 	}
 
 	@Test
-	public void authenticateWhenConcurrentRequestsWithSameRefreshTokenThenAtMostOneSucceedsAndIssuedTokensAreRevokedIfReplayed()
+	public void authenticateWhenValidRefreshTokenThenReleasesClaim() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+
+		// The refresh token is reusable, so the claim is released
+		assertThat(singleUseRegistry.claim(refreshToken, null)).isTrue();
+	}
+
+	@Test
+	public void authenticateWhenConcurrentRequestsWithSameRefreshTokenThenNoneSucceedAndIssuedTokensAreRevoked()
 			throws Exception {
 		int threads = 20;
 		for (int round = 0; round < 10; round++) {
@@ -780,8 +895,26 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 			OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
 			InMemoryOAuth2AuthorizationService authorizationService = new InMemoryOAuth2AuthorizationService(
 					authorization);
+
+			// The refresh token is reusable, so it can legitimately be processed again
+			// once a request has completed. To make the requests overlap regardless of
+			// how the threads are scheduled, the first request to generate tokens is held
+			// (while it still holds the claim) until every other request has been denied.
+			CountDownLatch othersDenied = new CountDownLatch(threads - 1);
+			AtomicBoolean firstTokenGeneration = new AtomicBoolean(true);
+			OAuth2TokenGenerator<OAuth2Token> blockingTokenGenerator = (context) -> {
+				if (firstTokenGeneration.compareAndSet(true, false)) {
+					try {
+						assertThat(othersDenied.await(30, TimeUnit.SECONDS)).isTrue();
+					}
+					catch (InterruptedException ex) {
+						Thread.currentThread().interrupt();
+					}
+				}
+				return (OAuth2Token) this.tokenGenerator.generate(context);
+			};
 			OAuth2RefreshTokenAuthenticationProvider provider = new OAuth2RefreshTokenAuthenticationProvider(
-					authorizationService, this.tokenGenerator);
+					authorizationService, blockingTokenGenerator);
 			OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
 					ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
 			OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
@@ -800,32 +933,30 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 						successes.incrementAndGet();
 					}
 					catch (OAuth2AuthenticationException ex) {
-						// expected for every request after the first (and for the first,
-						// its tokens are revoked if the refresh token was replayed
-						// before it completed)
+						// expected: every request that did not claim the refresh token is
+						// denied, and the request that did is denied once the refresh
+						// token was replayed while it was redeemed
 					}
 					catch (InterruptedException ex) {
 						Thread.currentThread().interrupt();
 					}
 					finally {
+						othersDenied.countDown();
 						AuthorizationServerContextHolder.resetContext();
 					}
 				});
 			}
 			start.countDown();
 			executor.shutdown();
-			assertThat(executor.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
+			assertThat(executor.awaitTermination(60, TimeUnit.SECONDS)).isTrue();
 
-			assertThat(successes.get()).isLessThanOrEqualTo(1);
-
-			// If no request was issued tokens, or the refresh token was replayed
-			// while it was redeemed, the tokens must be revoked
+			// The refresh token was replayed while it was redeemed, so no request
+			// succeeds and the tokens issued to the first request are revoked
+			assertThat(successes.get()).isZero();
 			OAuth2Authorization storedAuthorization = authorizationService.findById(authorization.getId());
 			assertThat(storedAuthorization).isNotNull();
-			if (successes.get() == 0) {
-				assertThat(storedAuthorization.getRefreshToken().isInvalidated()).isTrue();
-				assertThat(storedAuthorization.getAccessToken().isInvalidated()).isTrue();
-			}
+			assertThat(storedAuthorization.getRefreshToken().isInvalidated()).isTrue();
+			assertThat(storedAuthorization.getAccessToken().isInvalidated()).isTrue();
 		}
 	}
 
