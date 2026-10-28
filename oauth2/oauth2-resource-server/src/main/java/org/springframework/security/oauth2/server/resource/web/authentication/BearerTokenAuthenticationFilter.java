@@ -187,7 +187,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 				throw new OAuth2AuthenticationException(error);
 			}
 			Authentication current = this.securityContextHolderStrategy.getContext().getAuthentication();
-			if (current != null && current.isAuthenticated() && declaresToBuilder(authenticationResult)) {
+			if (current != null && current.isAuthenticated() && declaresToBuilder(authenticationResult)
+					&& current.getName().equals(authenticationResult.getName())) {
 				authenticationResult = authenticationResult.toBuilder().authorities((a) -> {
 					Set<String> newAuthorities = a.stream()
 						.map(GrantedAuthority::getAuthority)
