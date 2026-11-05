@@ -115,7 +115,7 @@ public final class JwtClientAssertionAuthenticationProvider implements Authentic
 			throw invalidClientException("credentials");
 		}
 
-		Jwt jwtAssertion = null;
+		Jwt jwtAssertion;
 		JwtDecoder jwtDecoder = this.jwtDecoderFactory.createDecoder(registeredClient);
 		try {
 			jwtAssertion = jwtDecoder.decode(credentials.toString());
@@ -129,7 +129,7 @@ public final class JwtClientAssertionAuthenticationProvider implements Authentic
 			.getTokenEndpointAuthenticationSigningAlgorithm() instanceof MacAlgorithm)
 				&& registeredClient.getClientSecretExpiresAt() != null
 				&& Instant.now().isAfter(registeredClient.getClientSecretExpiresAt())) {
-			throwInvalidClient("client_secret_expires_at");
+			throw invalidClientException("client_secret_expires_at");
 		}
 
 		if (this.logger.isTraceEnabled()) {
