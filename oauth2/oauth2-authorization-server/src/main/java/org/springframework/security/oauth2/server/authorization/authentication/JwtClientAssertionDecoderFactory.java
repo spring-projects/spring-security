@@ -17,7 +17,9 @@
 package org.springframework.security.oauth2.server.authorization.authentication;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +30,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.crypto.spec.SecretKeySpec;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -50,6 +54,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContext;
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.util.Assert;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
@@ -103,18 +108,24 @@ public final class JwtClientAssertionDecoderFactory implements JwtDecoderFactory
 		restTemplate.setRequestFactory(requestFactory);
 	}
 
-	private final Map<String, JwtDecoder> jwtDecoders = new ConcurrentHashMap<>();
+	private final Map<String, CachedJwtDecoder> jwtDecoders = new ConcurrentHashMap<>();
 
 	private Function<RegisteredClient, OAuth2TokenValidator<Jwt>> jwtValidatorFactory = DEFAULT_JWT_VALIDATOR_FACTORY;
 
 	@Override
 	public JwtDecoder createDecoder(RegisteredClient registeredClient) {
 		Assert.notNull(registeredClient, "registeredClient cannot be null");
-		return this.jwtDecoders.computeIfAbsent(registeredClient.getId(), (key) -> {
+		return this.jwtDecoders.compute(registeredClient.getId(), (id, cachedJwtDecoder) -> {
+			KeyInfo keyInfo = KeyInfo.from(registeredClient);
+			// Rebuild the decoder (when cached) if the client's key information has
+			// changed
+			if (cachedJwtDecoder != null && cachedJwtDecoder.getKeyInfo().equals(keyInfo)) {
+				return cachedJwtDecoder;
+			}
 			NimbusJwtDecoder jwtDecoder = buildDecoder(registeredClient);
 			jwtDecoder.setJwtValidator(this.jwtValidatorFactory.apply(registeredClient));
-			return jwtDecoder;
-		});
+			return new CachedJwtDecoder(jwtDecoder, keyInfo);
+		}).getJwtDecoder();
 	}
 
 	/**
@@ -214,6 +225,81 @@ public final class JwtClientAssertionDecoderFactory implements JwtDecoderFactory
 
 	private static String asUrl(String issuer, String endpoint) {
 		return UriComponentsBuilder.fromUriString(issuer).path(endpoint).build().toUriString();
+	}
+
+	private static final class KeyInfo {
+
+		private final @Nullable JwsAlgorithm jwsAlgorithm;
+
+		private final @Nullable String jwkSetUrl;
+
+		private final @Nullable String encodedClientSecret;
+
+		private KeyInfo(@Nullable JwsAlgorithm jwsAlgorithm, @Nullable String jwkSetUrl,
+				@Nullable String encodedClientSecret) {
+			this.jwsAlgorithm = jwsAlgorithm;
+			this.jwkSetUrl = jwkSetUrl;
+			this.encodedClientSecret = encodedClientSecret;
+		}
+
+		private static KeyInfo from(RegisteredClient registeredClient) {
+			String encodedClientSecret = null;
+			if (registeredClient.getClientSecret() != null) {
+				try {
+					encodedClientSecret = computeSHA256(registeredClient.getClientSecret());
+				}
+				catch (Exception ex) {
+					throw new OAuth2AuthenticationException(OAuth2ErrorCodes.SERVER_ERROR);
+				}
+			}
+			ClientSettings clientSettings = registeredClient.getClientSettings();
+			return new KeyInfo(clientSettings.getTokenEndpointAuthenticationSigningAlgorithm(),
+					clientSettings.getJwkSetUrl(), encodedClientSecret);
+		}
+
+		@Override
+		public boolean equals(Object obj) {
+			if (obj == null || getClass() != obj.getClass()) {
+				return false;
+			}
+			KeyInfo that = (KeyInfo) obj;
+			return Objects.equals(this.jwsAlgorithm, that.jwsAlgorithm)
+					&& Objects.equals(this.jwkSetUrl, that.jwkSetUrl)
+					&& Objects.equals(this.encodedClientSecret, that.encodedClientSecret);
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(this.jwsAlgorithm, this.jwkSetUrl, this.encodedClientSecret);
+		}
+
+		private static String computeSHA256(String value) throws Exception {
+			MessageDigest md = MessageDigest.getInstance("SHA-256");
+			byte[] digest = md.digest(value.getBytes(StandardCharsets.UTF_8));
+			return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+		}
+
+	}
+
+	private static final class CachedJwtDecoder {
+
+		private final JwtDecoder jwtDecoder;
+
+		private final KeyInfo keyInfo;
+
+		private CachedJwtDecoder(JwtDecoder jwtDecoder, KeyInfo keyInfo) {
+			this.jwtDecoder = jwtDecoder;
+			this.keyInfo = keyInfo;
+		}
+
+		private JwtDecoder getJwtDecoder() {
+			return this.jwtDecoder;
+		}
+
+		private KeyInfo getKeyInfo() {
+			return this.keyInfo;
+		}
+
 	}
 
 }
