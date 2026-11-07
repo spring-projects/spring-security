@@ -168,15 +168,26 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		// Verify the DPoP Proof (if available)
 		Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(refreshTokenAuthentication);
 
-		if (dPoPProof != null
-				&& clientPrincipal.getClientAuthenticationMethod().equals(ClientAuthenticationMethod.NONE)) {
-			// For public clients, verify the DPoP Proof public key is same as (current)
-			// access token public key binding
+		if (clientPrincipal.getClientAuthenticationMethod().equals(ClientAuthenticationMethod.NONE)) {
 			OAuth2Authorization.Token<OAuth2AccessToken> accessToken = authorization.getAccessToken();
 			Assert.notNull(accessToken, "accessToken cannot be null");
 			Map<String, Object> accessTokenClaims = (accessToken.getClaims() != null) ? accessToken.getClaims()
 					: Collections.emptyMap();
-			verifyDPoPProofPublicKey(dPoPProof, () -> accessTokenClaims);
+			ClaimAccessor accessTokenClaimAccessor = () -> accessTokenClaims;
+			if (dPoPProof != null) {
+				// For public clients, verify the DPoP Proof public key is same as
+				// (current) access token public key binding
+				verifyDPoPProofPublicKey(dPoPProof, accessTokenClaimAccessor);
+			}
+			else if (isDPoPBound(accessTokenClaimAccessor)) {
+				// As per https://datatracker.ietf.org/doc/html/rfc9449#section-5
+				// A public client's refresh token bound to a DPoP Proof public key MUST
+				// be
+				// presented with a DPoP Proof for the same key
+				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.INVALID_DPOP_PROOF, "DPoP proof is missing.",
+						null);
+				throw new OAuth2AuthenticationException(error);
+			}
 		}
 
 		if (this.logger.isTraceEnabled()) {
@@ -382,6 +393,11 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		}
 
 		return authorization;
+	}
+
+	private static boolean isDPoPBound(ClaimAccessor accessTokenClaims) {
+		Map<String, Object> confirmationMethodClaim = accessTokenClaims.getClaimAsMap("cnf");
+		return !CollectionUtils.isEmpty(confirmationMethodClaim) && confirmationMethodClaim.containsKey("jkt");
 	}
 
 	private static void verifyDPoPProofPublicKey(Jwt dPoPProof, ClaimAccessor accessTokenClaims) {
