@@ -46,6 +46,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
@@ -958,6 +959,43 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 			assertThat(storedAuthorization.getRefreshToken().isInvalidated()).isTrue();
 			assertThat(storedAuthorization.getAccessToken().isInvalidated()).isTrue();
 		}
+	}
+
+	@Test
+	public void authenticateWhenPublicClientWithDPoPBoundAccessTokenAndDPoPProofNotProvidedThenThrowOAuth2AuthenticationException()
+			throws Exception {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredPublicClient()
+			.authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+			.build();
+		OAuth2AccessToken dPoPAccessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.DPOP,
+				"dpop-bound-access-token", Instant.now(), Instant.now().plusSeconds(300));
+		Map<String, Object> cnfClaim = new HashMap<>();
+		cnfClaim.put("jkt", TestJwks.DEFAULT_EC_JWK.toPublicJWK().computeThumbprint().toString());
+		Map<String, Object> accessTokenClaims = new HashMap<>();
+		accessTokenClaims.put("cnf", cnfClaim);
+		OAuth2RefreshToken refreshToken = new OAuth2RefreshToken("refresh-token", Instant.now(),
+				Instant.now().plusSeconds(600));
+		OAuth2Authorization authorization = TestOAuth2Authorizations
+			.authorization(registeredClient, dPoPAccessToken, accessTokenClaims)
+			.refreshToken(refreshToken)
+			.build();
+		given(this.authorizationService.findByToken(eq(authorization.getRefreshToken().getToken().getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization);
+
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.NONE, null);
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				authorization.getRefreshToken().getToken().getTokenValue(), clientPrincipal, null, null);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting(OAuth2AuthenticationException::getError)
+			.satisfies((error) -> {
+				assertThat(error.getErrorCode()).isEqualTo(OAuth2ErrorCodes.INVALID_DPOP_PROOF);
+				assertThat(error.getDescription()).isEqualTo("DPoP proof is missing.");
+			});
+		verify(this.authorizationService, times(0)).save(any());
 	}
 
 	private static Jwt createJwt(Set<String> scope) {
