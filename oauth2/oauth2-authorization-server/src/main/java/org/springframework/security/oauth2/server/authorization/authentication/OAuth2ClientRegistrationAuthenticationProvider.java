@@ -111,12 +111,20 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 				.getPrincipal();
 		}
 		if (accessTokenAuthentication == null) {
-			if (this.openRegistrationAllowed) {
-				return registerClient(clientRegistrationAuthentication, null);
-			}
-			else {
+			if (!this.openRegistrationAllowed) {
 				throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
 			}
+
+			OAuth2ClientRegistrationAuthenticationContext authenticationContext = OAuth2ClientRegistrationAuthenticationContext
+				.with(clientRegistrationAuthentication)
+				.build();
+			this.authenticationValidator.accept(authenticationContext);
+
+			if (this.logger.isTraceEnabled()) {
+				this.logger.trace("Validated client registration request parameters");
+			}
+
+			return registerClient(clientRegistrationAuthentication, null);
 		}
 
 		// Validate the "initial" access token
