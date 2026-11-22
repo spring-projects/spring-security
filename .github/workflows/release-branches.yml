@@ -1,24 +1,31 @@
 name: release-branches
 
-# Every push to a disclosure branch builds the branches of its release, again from the
+# Every push to an embargoed branch builds the branches of its release, again from the
 # pushed commit every time (nobody commits to them): release/<version> and a snapshot
-# branch, or for an active disclosure the hotfix. What it builds, and the secret and the
-# variable that it needs, are in the guide of the reusable workflow that does it:
+# branch (none for embargoed/lts/**), or for an active embargoed branch the hotfix. Once the
+# branches are pushed, the release joins the release train. What it builds, and the secret and
+# the variable that it needs, are in the guide of the reusable workflow that does it:
 #
-#   https://github.com/spring-io/spring-security-actions/blob/0.0.6/docs/release-branches.md
+#   https://github.com/spring-io/spring-security-actions/blob/0.0.35/docs/release-branches.md
 #
 # The reusable workflow and its actions are in the repository spring-io/spring-security-actions,
 # and are called at the commit of a tag.
 #
-# The disclosure branches only exist in the commercial repository, so this never runs in
+# The embargoed branches only exist in the commercial repository, so this never runs in
 # this one. The commercial repository needs the secret RELEASE_AUTOMATION_TOKEN, and may set
-# the variable RELEASE_TRAIN_REPOSITORY (spring-io/release-train if it is not set).
+# the variable RELEASE_TRAIN_REPOSITORY (spring-io/release-train if it is not set), and the
+# variable SNAPSHOT_SUFFIX_OVERRIDES to choose -SNAPSHOT or -INTERNAL-SNAPSHOT for a dependency
+# (see the docs of the workflow).
 
 on:
   push:
     branches:
-      - "disclosure/frozen/**"
-      - "disclosure/active/**"
+      - "embargoed/frozen/**"
+      - "embargoed/active/**"
+      - "embargoed/lts/**"
+  # Run it by hand on an embargoed branch, for example after the due date of a milestone was set:
+  # it builds the branches again from the head of the branch, and joins the train if it has not.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,8 +39,10 @@ concurrency:
 jobs:
   release-branches:
     name: Build the branches
-    uses: spring-io/spring-security-actions/.github/workflows/release-branches.yml@69ea2de3f27e04a86f030751f79433d4f4fcc349 # 0.0.6
+    uses: spring-io/spring-security-actions/.github/workflows/release-branches.yml@ffcef17d3ba156b33fe73535fbd79594ed02b0f8 # 0.0.35
     with:
+      runs-on: ${{ vars.UBUNTU_RUNS_ON }}
       release-train-repository: ${{ vars.RELEASE_TRAIN_REPOSITORY }}
+      snapshot-suffix-overrides: ${{ vars.SNAPSHOT_SUFFIX_OVERRIDES }}
     secrets:
       RELEASE_AUTOMATION_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN }}
