@@ -154,4 +154,44 @@ public class OAuth2BodyExtractorsTests {
 		assertThat(result.getAdditionalParameters().get("list")).isInstanceOfAny(List.class);
 	}
 
+	@Test
+	public void oauth2AccessTokenResponseWhenDPoPTokenTypeThenCreated() {
+		BodyExtractor<Mono<OAuth2AccessTokenResponse>, ReactiveHttpInputMessage> extractor = OAuth2BodyExtractors
+			.oauth2AccessTokenResponse();
+		MockClientHttpResponse response = new MockClientHttpResponse(HttpStatus.OK);
+		response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+		// @formatter:off
+		response.setBody(
+				"{\n"
+			+ "       \"access_token\":\"2YotnFZFEjr1zCsicMWpAA\",\n"
+			+ "       \"token_type\":\"DPoP\",\n"
+			+ "       \"expires_in\":3600\n"
+			+ "     }");
+		// @formatter:on
+		Instant now = Instant.now();
+		OAuth2AccessTokenResponse result = extractor.extract(response, this.context).block();
+		assertThat(result.getAccessToken().getTokenValue()).isEqualTo("2YotnFZFEjr1zCsicMWpAA");
+		assertThat(result.getAccessToken().getTokenType()).isEqualTo(OAuth2AccessToken.TokenType.DPOP);
+		assertThat(result.getAccessToken().getExpiresAt()).isBetween(now.plusSeconds(3600), now.plusSeconds(3600 + 2));
+	}
+
+	@Test
+	public void oauth2AccessTokenResponseWhenLowercaseDPoPTokenTypeThenCreated() {
+		BodyExtractor<Mono<OAuth2AccessTokenResponse>, ReactiveHttpInputMessage> extractor = OAuth2BodyExtractors
+			.oauth2AccessTokenResponse();
+		MockClientHttpResponse response = new MockClientHttpResponse(HttpStatus.OK);
+		response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
+		// @formatter:off
+		response.setBody(
+				"{\n"
+			+ "       \"access_token\":\"2YotnFZFEjr1zCsicMWpAA\",\n"
+			+ "       \"token_type\":\"dpop\",\n"
+			+ "       \"expires_in\":3600\n"
+			+ "     }");
+		// @formatter:on
+		OAuth2AccessTokenResponse result = extractor.extract(response, this.context).block();
+		assertThat(result.getAccessToken().getTokenValue()).isEqualTo("2YotnFZFEjr1zCsicMWpAA");
+		assertThat(result.getAccessToken().getTokenType()).isEqualTo(OAuth2AccessToken.TokenType.DPOP);
+	}
+
 }
