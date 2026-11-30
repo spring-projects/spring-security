@@ -46,10 +46,9 @@ public class RsaKeyHelperTests {
 	@Test
 	public void parsePrivateKeySupportWindowsLineEndings() throws Exception {
 
-		String pem = StreamUtils.copyToString(
-						new ClassPathResource("/fake.pem", getClass()).getInputStream(),
-						StandardCharsets.UTF_8)
-				.replace(System.lineSeparator(), "\r\n");
+		String pem = StreamUtils
+			.copyToString(new ClassPathResource("/fake.pem", getClass()).getInputStream(), StandardCharsets.UTF_8)
+			.replace(System.lineSeparator(), "\r\n");
 		KeyPair result = RsaKeyHelper.parseKeyPair(pem);
 		assertThat(result.getPrivate().getEncoded().length > 0).isTrue();
 		assertThat(result.getPrivate().getAlgorithm()).isEqualTo("RSA");
