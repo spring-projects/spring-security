@@ -141,4 +141,12 @@ class AllAuthoritiesAuthorizationManagerTests {
 		assertThat(this.authoritiesCaptor.getValue()).map(GrantedAuthority::getAuthority).contains(ROLE_USER);
 	}
 
+	@Test
+	void toStringWhenAuthoritiesThenIncludesAuthorities() {
+		AllAuthoritiesAuthorizationManager<Object> manager = AllAuthoritiesAuthorizationManager
+			.hasAllAuthorities(ROLE_USER, ROLE_ADMIN);
+		assertThat(manager)
+			.hasToString("AllAuthoritiesAuthorizationManager[authorities=[" + ROLE_USER + ", " + ROLE_ADMIN + "]]");
+	}
+
 }

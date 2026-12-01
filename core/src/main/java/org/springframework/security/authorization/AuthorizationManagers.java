@@ -17,6 +17,7 @@
 package org.springframework.security.authorization;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -60,7 +61,7 @@ public final class AuthorizationManagers {
 	@SafeVarargs
 	public static <T> AuthorizationManager<T> anyOf(AuthorizationDecision allAbstainDefaultDecision,
 			AuthorizationManager<T>... managers) {
-		return (AuthorizationManagerCheckAdapter<T>) (Supplier<? extends @Nullable Authentication> authentication,
+		AuthorizationManagerCheckAdapter<T> anyOf = (Supplier<? extends @Nullable Authentication> authentication,
 				T object) -> {
 			List<AuthorizationResult> results = new ArrayList<>();
 			for (AuthorizationManager<T> manager : managers) {
@@ -78,6 +79,8 @@ public final class AuthorizationManagers {
 			}
 			return new CompositeAuthorizationDecision(false, results);
 		};
+		return new DescribedAuthorizationManager<>(anyOf,
+				() -> "AnyOfAuthorizationManager[managers=" + Arrays.asList(managers) + "]");
 	}
 
 	/**
@@ -107,7 +110,7 @@ public final class AuthorizationManagers {
 	@SafeVarargs
 	public static <T> AuthorizationManager<T> allOf(AuthorizationDecision allAbstainDefaultDecision,
 			AuthorizationManager<T>... managers) {
-		return (AuthorizationManagerCheckAdapter<T>) (Supplier<? extends @Nullable Authentication> authentication,
+		AuthorizationManagerCheckAdapter<T> allOf = (Supplier<? extends @Nullable Authentication> authentication,
 				T object) -> {
 			List<AuthorizationResult> results = new ArrayList<>();
 			for (AuthorizationManager<T> manager : managers) {
@@ -125,6 +128,8 @@ public final class AuthorizationManagers {
 			}
 			return new CompositeAuthorizationDecision(true, results);
 		};
+		return new DescribedAuthorizationManager<>(allOf,
+				() -> "AllOfAuthorizationManager[managers=" + Arrays.asList(managers) + "]");
 	}
 
 	/**
@@ -137,13 +142,14 @@ public final class AuthorizationManagers {
 	 * @since 6.3
 	 */
 	public static <T> AuthorizationManager<T> not(AuthorizationManager<T> manager) {
-		return (Supplier<? extends @Nullable Authentication> authentication, T object) -> {
+		AuthorizationManager<T> not = (Supplier<? extends @Nullable Authentication> authentication, T object) -> {
 			AuthorizationResult result = manager.authorize(authentication, object);
 			if (result == null) {
 				return null;
 			}
 			return new NotAuthorizationDecision(result);
 		};
+		return new DescribedAuthorizationManager<>(not, () -> "NotAuthorizationManager[manager=" + manager + "]");
 	}
 
 	private AuthorizationManagers() {
@@ -187,6 +193,30 @@ public final class AuthorizationManagers {
 
 		@Override
 		AuthorizationResult authorize(Supplier<? extends @Nullable Authentication> authentication, T object);
+
+	}
+
+	private static final class DescribedAuthorizationManager<T> implements AuthorizationManager<T> {
+
+		private final AuthorizationManager<T> delegate;
+
+		private final Supplier<String> description;
+
+		private DescribedAuthorizationManager(AuthorizationManager<T> delegate, Supplier<String> description) {
+			this.delegate = delegate;
+			this.description = description;
+		}
+
+		@Override
+		public @Nullable AuthorizationResult authorize(Supplier<? extends @Nullable Authentication> authentication,
+				T object) {
+			return this.delegate.authorize(authentication, object);
+		}
+
+		@Override
+		public String toString() {
+			return this.description.get();
+		}
 
 	}
 
