@@ -16,8 +16,11 @@
 
 package org.springframework.security.web.access.intercept;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
+import org.apache.commons.logging.Log;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -30,10 +33,15 @@ import org.springframework.security.authorization.SingleResultAuthorizationManag
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcherEntry;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willAnswer;
+import static org.mockito.Mockito.mock;
 import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 /**
@@ -399,6 +407,33 @@ public class RequestMatcherDelegatingAuthorizationManagerTests {
 		AuthorizationResult decision = manager.authorize(TestAuthentication::anonymousUser, null);
 		assertThat(decision).isNotNull();
 		assertThat(decision.isGranted()).isFalse();
+	}
+
+	@Test
+	public void authorizeWhenTraceEnabledThenLogsSkippedAndDecidingRules() {
+		RequestMatcherDelegatingAuthorizationManager manager = RequestMatcherDelegatingAuthorizationManager.builder()
+			.add(pathPattern("/public/**"), SingleResultAuthorizationManager.permitAll())
+			.add(pathPattern("/admin/**"), SingleResultAuthorizationManager.denyAll())
+			.anyRequest()
+			.permitAll()
+			.build();
+		Log logger = mock(Log.class);
+		List<String> messages = new ArrayList<>();
+		given(logger.isTraceEnabled()).willReturn(true);
+		willAnswer((invocation) -> messages.add(invocation.getArgument(0).toString())).given(logger).trace(any());
+		ReflectionTestUtils.setField(manager, "logger", logger);
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/admin/users");
+		request.setServletPath("/admin/users");
+		AuthorizationResult result = manager.authorize(TestAuthentication::authenticatedUser, request);
+		assertThat(result.isGranted()).isFalse();
+		assertThat(messages)
+			.anySatisfy((message) -> assertThat(message).startsWith("Skipping [")
+				.contains("/public/**")
+				.endsWith("since it did not match GET /admin/users"))
+			.anySatisfy((message) -> assertThat(message).startsWith("Authorization on GET /admin/users decided by")
+				.contains("/admin/**")
+				.contains("granted=false"))
+			.noneSatisfy((message) -> assertThat(message).contains("any request"));
 	}
 
 }
