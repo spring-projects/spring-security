@@ -263,6 +263,22 @@ public class JdbcOAuth2AuthorizedClientServiceTests {
 	}
 
 	@Test
+	public void saveAuthorizedClientWhenDPoPAccessTokenThenLoadReturnsDPoPAccessToken() {
+		Authentication principal = createPrincipal();
+		Instant issuedAt = Instant.now();
+		OAuth2AccessToken accessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.DPOP, "dpop-access-token",
+				issuedAt, issuedAt.plusSeconds(300));
+		OAuth2AuthorizedClient expected = new OAuth2AuthorizedClient(this.clientRegistration, principal.getName(),
+				accessToken);
+		this.authorizedClientService.saveAuthorizedClient(expected, principal);
+		OAuth2AuthorizedClient authorizedClient = this.authorizedClientService
+			.loadAuthorizedClient(this.clientRegistration.getRegistrationId(), principal.getName());
+		assertThat(authorizedClient).isNotNull();
+		assertThat(authorizedClient.getAccessToken().getTokenType()).isEqualTo(OAuth2AccessToken.TokenType.DPOP);
+		assertThat(authorizedClient.getAccessToken().getTokenValue()).isEqualTo("dpop-access-token");
+	}
+
+	@Test
 	public void saveAuthorizedClientWhenSaveClientWithExistingPrimaryKeyThenUpdate() {
 		// Given a saved authorized client
 		Authentication principal = createPrincipal();
