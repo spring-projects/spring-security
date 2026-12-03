@@ -88,6 +88,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author Joe Grandja
  * @author Parikshit Dutta
+ * @author Michael Wirth
  */
 @ExtendWith(SpringTestContextExtension.class)
 public class OAuth2ClientConfigurerTests {
@@ -156,7 +157,7 @@ public class OAuth2ClientConfigurerTests {
 				.andExpect(status().is3xxRedirection()).andReturn();
 		assertThat(mvcResult.getResponse().getRedirectedUrl())
 				.matches("https://provider.com/oauth2/authorize\\?" + "response_type=code&client_id=client-1&"
-						+ "scope=user&state=.{15,}&" + "redirect_uri=http://localhost/client-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
+						+ "scope=user&state=.{15,}&" + "redirect_uri=http%3A%2F%2Flocalhost%2Fclient-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 		// @formatter:on
 	}
 
@@ -168,7 +169,7 @@ public class OAuth2ClientConfigurerTests {
 			.andReturn();
 		assertThat(mvcResult.getResponse().getRedirectedUrl()).matches("https://provider.com/oauth2/authorize\\?"
 				+ "response_type=code&client_id=client-1&" + "scope=user&state=.{15,}&"
-				+ "redirect_uri=http://localhost/client-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
+				+ "redirect_uri=http%3A%2F%2Flocalhost%2Fclient-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 	}
 
 	@Test
@@ -217,7 +218,7 @@ public class OAuth2ClientConfigurerTests {
 			.andReturn();
 		assertThat(mvcResult.getResponse().getRedirectedUrl()).matches("https://provider.com/oauth2/authorize\\?"
 				+ "response_type=code&client_id=client-1&" + "scope=user&state=.{15,}&"
-				+ "redirect_uri=http://localhost/client-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
+				+ "redirect_uri=http%3A%2F%2Flocalhost%2Fclient-1&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 		verify(requestCache).saveRequest(any(HttpServletRequest.class), any(HttpServletResponse.class));
 	}
 

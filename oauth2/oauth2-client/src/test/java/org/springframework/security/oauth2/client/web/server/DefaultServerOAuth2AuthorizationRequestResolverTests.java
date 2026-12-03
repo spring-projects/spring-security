@@ -48,6 +48,7 @@ import static org.mockito.BDDMockito.given;
 
 /**
  * @author Rob Winch
+ * @author Michael Wirth
  * @since 5.1
  */
 @ExtendWith(MockitoExtension.class)
@@ -89,7 +90,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		OAuth2AuthorizationRequest request = resolve("/oauth2/authorization/not-found-id");
 		assertThat(request.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&client_id=client-id&"
-					+ "scope=read:user&state=.*?&" + "redirect_uri=/login/oauth2/code/registration-id"
+					+ "scope=read%3Auser&state=.*?&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id"
 					+ "&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 	}
 
@@ -105,7 +106,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		OAuth2AuthorizationRequest request = this.resolver.resolve(exchange).block();
 		assertThat(request.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&client_id=client-id&"
-					+ "scope=read:user&state=.*?&" + "redirect_uri=/login/oauth2/code/registration-id"
+					+ "scope=read%3Auser&state=.*?&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id"
 					+ "&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 	}
 
@@ -121,7 +122,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 			.matches("^([a-zA-Z0-9\\-\\.\\_\\~]){128}$");
 		assertThat(request.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&client_id=client-id&"
-					+ "scope=read:user&state=.*?&" + "redirect_uri=/login/oauth2/code/registration-id&"
+					+ "scope=read%3Auser&state=.*?&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge_method=S256");
 	}
 
@@ -168,8 +169,8 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 			.matches("^([a-zA-Z0-9\\-\\.\\_\\~]){128}$");
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&" + "client_id="
-					+ clientRegistration.getClientId() + "&" + "scope=read:user&" + "state=.{15,}&"
-					+ "redirect_uri=/login/oauth2/code/" + clientRegistration.getRegistrationId() + "&"
+					+ clientRegistration.getClientId() + "&" + "scope=read%3Auser&" + "state=.{15,}&"
+					+ "redirect_uri=%2Flogin%2Foauth2%2Fcode%2F" + clientRegistration.getRegistrationId() + "&"
 					+ "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge_method=S256");
 	}
 
@@ -181,8 +182,8 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		assertThat(authorizationRequest.getAttributes()).doesNotContainKey(PkceParameterNames.CODE_VERIFIER);
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&" + "client_id="
-					+ clientRegistration.getClientId() + "&" + "scope=read:user&" + "state=.{15,}&"
-					+ "redirect_uri=/login/oauth2/code/" + clientRegistration.getRegistrationId());
+					+ clientRegistration.getClientId() + "&" + "scope=read%3Auser&" + "state=.{15,}&"
+					+ "redirect_uri=%2Flogin%2Foauth2%2Fcode%2F" + clientRegistration.getRegistrationId());
 	}
 
 	@Test
@@ -193,7 +194,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		assertThat((String) request.getAttribute(OidcParameterNames.NONCE)).matches("^([a-zA-Z0-9\\-\\.\\_\\~]){128}$");
 		assertThat(request.getAuthorizationRequestUri()).matches("https://example.com/login/oauth/authorize\\?"
 				+ "response_type=code&client_id=client-id&" + "scope=openid&state=.*?&"
-				+ "redirect_uri=/login/oauth2/code/registration-id&" + "nonce=([a-zA-Z0-9\\-\\.\\_\\~]){43}&"
+				+ "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id&" + "nonce=([a-zA-Z0-9\\-\\.\\_\\~]){43}&"
 				+ "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge_method=S256");
 	}
 
@@ -211,7 +212,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		assertThat(authorizationRequest.getAttributes()).containsKey(OAuth2ParameterNames.REGISTRATION_ID);
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&client_id=client-id&"
-					+ "scope=openid&state=.{15,}&" + "redirect_uri=/login/oauth2/code/registration-id&"
+					+ "scope=openid&state=.{15,}&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge_method=S256");
 	}
 
@@ -226,7 +227,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		OAuth2AuthorizationRequest authorizationRequest = resolve("/oauth2/authorization/registration-id");
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&client_id=client-id&"
-					+ "scope=openid&state=.{15,}&" + "redirect_uri=/login/oauth2/code/registration-id&"
+					+ "scope=openid&state=.{15,}&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "nonce=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&"
 					+ "code_challenge_method=S256&" + "param1=value1");
 	}
@@ -242,7 +243,7 @@ public class DefaultServerOAuth2AuthorizationRequestResolverTests {
 		OAuth2AuthorizationRequest authorizationRequest = resolve("/oauth2/authorization/registration-id");
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.matches("https://example.com/login/oauth/authorize\\?" + "response_type=code&"
-					+ "scope=openid&state=.{15,}&" + "redirect_uri=/login/oauth2/code/registration-id&"
+					+ "scope=openid&state=.{15,}&" + "redirect_uri=%2Flogin%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "nonce=([a-zA-Z0-9\\-\\.\\_\\~]){43}&" + "code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&"
 					+ "code_challenge_method=S256&" + "appid=client-id");
 	}
