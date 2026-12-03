@@ -1,0 +1,70 @@
+name: "Publish Tag"
+run-name: "${{ inputs.tag || github.ref_name }}: Publish Tag${{ github.event_name == 'workflow_dispatch' && inputs.dry-run && ' (dry run)' || '' }}"
+
+# What is done for a release that was made public, when its tag is pushed (the tag is the release
+# version, 7.1.3), in the repository that has the tag: the OSS repository for an OSS release, the
+# commercial one for a hotfix or a long-term support release. It asks the commercial repository to
+# run Post Publish for the whole release train (the merges of the tags are done there, once for the
+# train), and it deploys the docs, publishes the release notes and updates the learn page for the
+# tag. It runs when a tag of a version is pushed (for real), and by hand with the tag as an input
+# (a dry run unless it is unticked). What it does, and the secrets that it needs, are in the guide
+# of the reusable workflow that does it:
+#
+#   https://github.com/spring-io/spring-security-actions/blob/0.0.40/docs/post-publish.md
+#
+# The reusable workflow and its actions are in the repository spring-io/spring-security-actions,
+# and are called at the commit of a tag.
+#
+# This file is the same in the OSS repository and in the commercial one. Both repositories need the
+# secret RELEASE_AUTOMATION_TOKEN. The caller has to be in the history of the tagged commit, as a
+# tag runs the file of the commit that it points to. The commercial repository also needs
+# post-publish.yml, which receives what this one dispatches.
+
+"on":
+  push:
+    tags:
+      - "[0-9]*.[0-9]*.[0-9]*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag, which is the version of the release, for example 7.1.3"
+        required: true
+        type: string
+      dry-run:
+        description: "Only ask for a dry run of Post Publish: nothing is dispatched, published or edited"
+        default: true
+        type: boolean
+
+# The reusable workflow has jobs that need more than read access (the docs are deployed by
+# dispatching a workflow, the release notes create the GitHub release), and a called workflow cannot
+# be given more than its caller has: with less, the run fails at startup.
+permissions:
+  actions: write
+  contents: write
+  issues: read
+  pull-requests: read
+
+jobs:
+  publish-tag:
+    name: Publish tag
+    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
+      runs-on: ${{ vars.UBUNTU_RUNS_ON }}
+    secrets:
+      RELEASE_AUTOMATION_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN }}
+      GH_WEBSITE_COMMERCIAL_CONTENT_TOKEN: ${{ secrets.GH_WEBSITE_COMMERCIAL_CONTENT_TOKEN }}
+      GH_ACTIONS_REPO_TOKEN: ${{ secrets.GH_ACTIONS_REPO_TOKEN }}
+  deploy-schema:
+    name: Deploy Schema
+    needs: publish-tag
+    if: vars.DEPLOY_SCHEMA == 'true'
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+    with:
+      java-version: '25'
+      runner: ${{ vars.UBUNTU_RUNS_ON }}
+    secrets:
+      docs-ssh-key: ${{ secrets.DOCS_SSH_KEY }}
+      docs-username: ${{ secrets.DOCS_USERNAME }}
+      docs-host: ${{ secrets.DOCS_HOST }}
