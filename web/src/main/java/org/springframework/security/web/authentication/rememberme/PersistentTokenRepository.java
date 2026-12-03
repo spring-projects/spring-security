@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  * persistent login tokens for a user.
  *
  * @author Luke Taylor
+ * @author Andrey Litvitski
  * @since 2.0
  * @see JdbcTokenRepositoryImpl
  * @see InMemoryTokenRepositoryImpl
@@ -34,6 +35,10 @@ public interface PersistentTokenRepository {
 	void createNewToken(PersistentRememberMeToken token);
 
 	void updateToken(String series, String tokenValue, Date lastUsed);
+
+	default void updateToken(PersistentRememberMeToken token) {
+		this.updateToken(token.getSeries(), token.getTokenValue(), token.getDate());
+	}
 
 	@Nullable PersistentRememberMeToken getTokenForSeries(String seriesId);
 

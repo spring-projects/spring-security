@@ -57,6 +57,7 @@ import org.springframework.util.Assert;
  * </p>
  *
  * @author Luke Taylor
+ * @author Andrey Litvitski
  * @since 2.0
  */
 public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeServices {
@@ -125,7 +126,7 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 		PersistentRememberMeToken newToken = new PersistentRememberMeToken(token.getUsername(), token.getSeries(),
 				generateTokenData(), new Date());
 		try {
-			this.tokenRepository.updateToken(newToken.getSeries(), newToken.getTokenValue(), newToken.getDate());
+			this.tokenRepository.updateToken(newToken);
 			addCookie(newToken, request, response);
 		}
 		catch (Exception ex) {
