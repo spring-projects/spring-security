@@ -511,6 +511,8 @@ public final class NimbusJwtDecoder implements JwtDecoder {
 
 			private @Nullable JWKSet jwkSet;
 
+			private @Nullable String jwks;
+
 			private SpringJWKSource(RestOperations restOperations, Cache cache, String jwkSetUri) {
 				Assert.notNull(restOperations, "restOperations cannot be null");
 				this.restOperations = restOperations;
@@ -520,6 +522,7 @@ public final class NimbusJwtDecoder implements JwtDecoder {
 				if (jwks != null) {
 					try {
 						this.jwkSet = JWKSet.parse(jwks);
+						this.jwks = jwks;
 					}
 					catch (ParseException ignored) {
 						// Ignore invalid cache value
@@ -535,7 +538,28 @@ public final class NimbusJwtDecoder implements JwtDecoder {
 				String jwks = response.getBody();
 				Assert.notNull(jwks, "JWK Set response body must not be null");
 				this.jwkSet = JWKSet.parse(jwks);
+				this.jwks = jwks;
 				return jwks;
+			}
+
+			/**
+			 * Uses the JWK Set held by the cache. The cache may be shared with other
+			 * decoders, so on a cache hit the value may have been fetched by another
+			 * decoder, and this decoder's own JWK Set may be missing or stale.
+			 */
+			private void useCachedJwks(@Nullable String jwks) {
+				if (jwks == null || jwks.equals(this.jwks)) {
+					return;
+				}
+				try {
+					this.jwkSet = JWKSet.parse(jwks);
+					this.jwks = jwks;
+				}
+				catch (ParseException ex) {
+					// Replace an invalid cache value with a freshly fetched JWK Set
+					this.cache.evict(this.jwkSetUri);
+					this.cache.get(this.jwkSetUri, this::fetchJwks);
+				}
 			}
 
 			@Override
@@ -546,7 +570,7 @@ public final class NimbusJwtDecoder implements JwtDecoder {
 					if (refreshEvaluator.requiresRefresh(this.jwkSet)) {
 						this.cache.invalidate();
 					}
-					this.cache.get(this.jwkSetUri, this::fetchJwks);
+					useCachedJwks(this.cache.get(this.jwkSetUri, this::fetchJwks));
 					Assert.notNull(this.jwkSet, "JWK Set must not be null");
 					return this.jwkSet;
 				}
