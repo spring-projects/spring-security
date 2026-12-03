@@ -34,6 +34,7 @@ import org.springframework.beans.factory.BeanNameAware;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
 import org.springframework.core.log.LogMessage;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.StringUtils;
 
@@ -71,6 +72,12 @@ public final class DefaultSecurityFilterChain implements SecurityFilterChain, Be
 			}
 			String names = StringUtils.collectionToDelimitedString(filterNames, ", ");
 			logger.debug(LogMessage.format("Will secure %s with filters: %s", requestMatcher, names));
+			for (Filter filter : filters) {
+				if (filter instanceof AuthorizationFilter authorizationFilter) {
+					logger.debug(LogMessage.format("Will authorize %s with %s", requestMatcher,
+							authorizationFilter.getAuthorizationManager()));
+				}
+			}
 		}
 		this.requestMatcher = requestMatcher;
 		this.filters = new ArrayList<>(filters);

@@ -89,6 +89,20 @@ public final class RequestMatcherDelegatingAuthorizationManager implements Autho
 		return DENY;
 	}
 
+	@Override
+	public String toString() {
+		StringBuilder rules = new StringBuilder("RequestMatcherDelegatingAuthorizationManager[mappings=[");
+		for (int i = 0; i < this.mappings.size(); i++) {
+			RequestMatcherEntry<AuthorizationManager<? super RequestAuthorizationContext>> mapping = this.mappings
+				.get(i);
+			if (i > 0) {
+				rules.append(", ");
+			}
+			rules.append(mapping.getRequestMatcher()).append(" -> ").append(mapping.getEntry());
+		}
+		return rules.append("]]").toString();
+	}
+
 	private static String requestLine(HttpServletRequest request) {
 		return request.getMethod() + " " + UrlUtils.buildRequestUrl(request);
 	}
