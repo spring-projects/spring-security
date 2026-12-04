@@ -55,6 +55,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  *
  * @author Josh Cummings
  * @author Andrey Litvitski
+ * @author Rajesh Vasa
  * @since 6.2
  * @see <a target="_blank" href=
  * "https://openid.net/specs/openid-connect-backchannel-1_0.html">OIDC Back-Channel Logout
@@ -198,6 +199,21 @@ public final class OidcBackChannelServerLogoutHandler implements ServerLogoutHan
 	public void setSessionCookieName(String sessionCookieName) {
 		Assert.hasText(sessionCookieName, "clientSessionCookieName cannot be empty");
 		this.sessionCookieName = sessionCookieName;
+	}
+
+	/**
+	 * Use this {@link WebClient} for sending the per-session logout requests. Defaults to
+	 * {@link WebClient#create()}.
+	 *
+	 * <p>
+	 * Supply a customized client to configure, for example, response timeouts through a
+	 * {@link org.springframework.http.client.reactive.ClientHttpConnector}.
+	 * @param webClient the {@link WebClient} to use
+	 * @since 7.3
+	 */
+	public void setWebClient(WebClient webClient) {
+		Assert.notNull(webClient, "webClient cannot be null");
+		this.web = webClient;
 	}
 
 }

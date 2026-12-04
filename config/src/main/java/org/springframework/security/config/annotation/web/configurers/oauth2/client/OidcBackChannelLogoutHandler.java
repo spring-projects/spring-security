@@ -27,7 +27,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.ServletServerHttpResponse;
@@ -41,9 +40,8 @@ import org.springframework.security.web.util.UrlUtils;
 import org.springframework.util.Assert;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestOperations;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -52,6 +50,7 @@ import org.springframework.web.util.UriComponentsBuilder;
  * Back-Channel Logout Token and invalidates each one.
  *
  * @author Josh Cummings
+ * @author Rajesh Vasa
  * @since 6.4
  * @see <a target="_blank" href=
  * "https://openid.net/specs/openid-connect-backchannel-1_0.html">OIDC Back-Channel Logout
@@ -63,8 +62,7 @@ public final class OidcBackChannelLogoutHandler implements LogoutHandler {
 
 	private final OidcSessionRegistry sessionRegistry;
 
-	@SuppressWarnings("removal")
-	private RestOperations restOperations = new RestTemplate();
+	private RestClient restClient = RestClient.create();
 
 	private String logoutUri = "{baseUrl}/logout/connect/back-channel/{registrationId}";
 
@@ -121,8 +119,7 @@ public final class OidcBackChannelLogoutHandler implements LogoutHandler {
 		MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
 		body.add("logout_token", token.getPrincipal().getTokenValue());
 		body.add("_spring_security_internal_logout", "true");
-		HttpEntity<?> entity = new HttpEntity<>(body, headers);
-		this.restOperations.postForEntity(logout, entity, Object.class);
+		this.restClient.post().uri(logout).headers((h) -> h.addAll(headers)).body(body).retrieve().toBodilessEntity();
 	}
 
 	String computeLogoutEndpoint(HttpServletRequest request, OidcBackChannelLogoutAuthentication token) {
@@ -193,6 +190,21 @@ public final class OidcBackChannelLogoutHandler implements LogoutHandler {
 	public void setSessionCookieName(String sessionCookieName) {
 		Assert.hasText(sessionCookieName, "clientSessionCookieName cannot be empty");
 		this.sessionCookieName = sessionCookieName;
+	}
+
+	/**
+	 * Use this {@link RestClient} for sending the per-session logout requests. Defaults
+	 * to {@link RestClient#create()}.
+	 *
+	 * <p>
+	 * Supply a customized client to configure, for example, connection and read timeouts
+	 * through a {@link org.springframework.http.client.ClientHttpRequestFactory}.
+	 * @param restClient the {@link RestClient} to use
+	 * @since 7.3
+	 */
+	public void setRestClient(RestClient restClient) {
+		Assert.notNull(restClient, "restClient cannot be null");
+		this.restClient = restClient;
 	}
 
 }
