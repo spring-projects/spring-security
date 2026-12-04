@@ -16,6 +16,8 @@
 
 package org.springframework.security.oauth2.server.authorization.web;
 
+import java.util.List;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,6 +27,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationServerMetadataClaimNames;
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
 import org.springframework.security.oauth2.server.authorization.context.TestAuthorizationServerContext;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
@@ -152,6 +156,34 @@ public class OAuth2AuthorizationServerMetadataEndpointFilterTests {
 		assertThat(authorizationServerMetadataResponse).contains("\"tls_client_certificate_bound_access_tokens\":true");
 		assertThat(authorizationServerMetadataResponse).contains(
 				"\"dpop_signing_alg_values_supported\":[\"RS256\",\"RS384\",\"RS512\",\"PS256\",\"PS384\",\"PS512\",\"ES256\",\"ES384\",\"ES512\"]");
+	}
+
+	@Test
+	public void doFilterWhenAuthorizationServerMetadataCustomizerRemovesAuthorizationEndpointThenMetadataResponse()
+			throws Exception {
+		AuthorizationServerContextHolder.setContext(new TestAuthorizationServerContext(
+				AuthorizationServerSettings.builder().issuer("https://example.com").build(), null));
+		this.filter
+			.setAuthorizationServerMetadataCustomizer((authorizationServerMetadata) -> authorizationServerMetadata
+				.grantTypes((grantTypes) -> grantTypes
+					.retainAll(List.of(AuthorizationGrantType.CLIENT_CREDENTIALS.getValue())))
+				.claims((claims) -> claims.remove(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT)));
+
+		String requestUri = DEFAULT_OAUTH2_AUTHORIZATION_SERVER_METADATA_ENDPOINT_URI;
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", requestUri);
+		request.setServletPath(requestUri);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		FilterChain filterChain = mock(FilterChain.class);
+
+		this.filter.doFilter(request, response, filterChain);
+
+		verifyNoInteractions(filterChain);
+
+		String authorizationServerMetadataResponse = response.getContentAsString();
+		assertThat(authorizationServerMetadataResponse).doesNotContain("\"authorization_endpoint\"");
+		assertThat(authorizationServerMetadataResponse)
+			.contains("\"token_endpoint\":\"https://example.com/oauth2/token\"");
+		assertThat(authorizationServerMetadataResponse).contains("\"grant_types_supported\":[\"client_credentials\"]");
 	}
 
 	@Test
