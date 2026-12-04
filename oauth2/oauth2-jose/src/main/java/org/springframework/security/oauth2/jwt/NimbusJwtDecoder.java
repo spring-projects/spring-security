@@ -546,7 +546,15 @@ public final class NimbusJwtDecoder implements JwtDecoder {
 					if (refreshEvaluator.requiresRefresh(this.jwkSet)) {
 						this.cache.invalidate();
 					}
-					this.cache.get(this.jwkSetUri, this::fetchJwks);
+					String jwks = this.cache.get(this.jwkSetUri, this::fetchJwks);
+					if (jwks != null) {
+						try {
+							this.jwkSet = JWKSet.parse(jwks);
+						}
+						catch (ParseException ignored) {
+							// Ignore invalid cache value
+						}
+					}
 					Assert.notNull(this.jwkSet, "JWK Set must not be null");
 					return this.jwkSet;
 				}
