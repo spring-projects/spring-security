@@ -71,9 +71,10 @@ public final class OAuth2AuthorizationServerMetadata extends AbstractOAuth2Autho
 		/**
 		 * Validate the claims and build the {@link OAuth2AuthorizationServerMetadata}.
 		 * <p>
-		 * The following claims are REQUIRED: {@code issuer},
-		 * {@code authorization_endpoint}, {@code token_endpoint} and
-		 * {@code response_types_supported}.
+		 * The following claims are REQUIRED: {@code issuer}, {@code token_endpoint} and
+		 * {@code response_types_supported}. The {@code authorization_endpoint} claim is
+		 * REQUIRED unless {@code grant_types_supported} is present and contains neither
+		 * {@code authorization_code} nor {@code implicit}.
 		 * @return the {@link OAuth2AuthorizationServerMetadata}
 		 */
 		@Override
