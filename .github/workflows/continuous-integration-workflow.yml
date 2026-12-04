@@ -5,14 +5,16 @@ on:
     branches:
       - "main"
       - "*.x"
-      - "release/**"
-      - "*-internal"
+      - "embargoed/**"
   schedule:
-    - cron: '0 10 * * *' # Once per day at 10am UTC
+    - cron: '17 10 * * *' # Once per day at 10:17am UTC
   workflow_dispatch: # Manual trigger
 
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   setup:
@@ -28,24 +30,16 @@ jobs:
       publishing-password: ${{ steps.environment.outputs.publishing-password }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: environment
         name: Compute Build Environment
-        uses: spring-io/spring-security-actions/compute-build-environment@8f2e7bb51b5bd78abeeab91e4dbea1520fa68265 # 0.0.5
-  test:
-    name: Test
-    needs: setup
-    uses: spring-io/spring-security-release-tools/.github/workflows/ci-test.yml@c6656e0cee9fd2930ad238f6e1cafb0b8792e515 # v1.1.0
-    with:
-      java-version: '17'
-      runner: ${{ vars.UBUNTU_RUNS_ON }}
-    secrets:
-      artifactory-username: ${{ secrets[needs.setup.outputs.dependencies-username] }}
-      artifactory-password: ${{ secrets[needs.setup.outputs.dependencies-password] }}
+        uses: spring-io/spring-security-actions/compute-build-environment@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
   build:
     name: Build
     needs: setup
     if: needs.setup.outputs.snapshot == 'true'
-    uses: spring-io/spring-security-release-tools/.github/workflows/ci-build.yml@c6656e0cee9fd2930ad238f6e1cafb0b8792e515 # v1.1.0
+    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
     with:
       java-version: '17'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
@@ -58,7 +52,7 @@ jobs:
   deploy-artifacts:
     name: Deploy Artifacts
     needs: [ setup, build ]
-    uses: spring-io/spring-security-release-tools/.github/workflows/ci-deploy-artifacts.yml@c6656e0cee9fd2930ad238f6e1cafb0b8792e515 # v1.1.0
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-artifacts.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
     with:
       runner: ${{ vars.UBUNTU_RUNS_ON }}
       version: ${{ needs.setup.outputs.version }}
@@ -68,8 +62,8 @@ jobs:
   deploy-schema:
     name: Deploy Schema
     needs: [ setup, deploy-artifacts ]
-    if: needs.setup.outputs.release-channel == 'oss'
-    uses: spring-io/spring-security-release-tools/.github/workflows/ci-deploy-schema.yml@c6656e0cee9fd2930ad238f6e1cafb0b8792e515 # v1.1.0
+    if: vars.DEPLOY_SCHEMA == 'true'
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
     with:
       java-version: '17'
       runner: ${{ vars.UBUNTU_RUNS_ON }}

@@ -6,6 +6,11 @@ workflow:
           primary: 17
     workflows:
       release-tools:
+        uses: spring-io/spring-security-actions@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+        ci:
+          name: continuous-integration-workflow
+        pr:
+          name: pr-build-workflow
         deploy-schema: true
         verify: false
       release-train:

@@ -11,15 +11,16 @@ on:
         type: string
 
 permissions:
-  actions: write
-  contents: write
-  issues: read
-  pull-requests: read
+  contents: read
 
 jobs:
   stage-release-announcements:
     name: Stage Release Announcements
-    uses: spring-io/spring-security-release-tools/.github/workflows/release-announcements-stage.yml@c6656e0cee9fd2930ad238f6e1cafb0b8792e515 # v1.1.0
+    permissions:
+      actions: write
+      contents: write
+      issues: read
+      pull-requests: read
+    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-stage.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
     with:
       version: ${{ inputs.version || github.ref_name }}
-    secrets: inherit

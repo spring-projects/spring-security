@@ -1,0 +1,60 @@
+name: "Post Publish"
+run-name: "${{ inputs.train || inputs.version || github.event.client_payload.version }}: Post Publish${{ (github.event_name == 'workflow_dispatch' && inputs.dry-run || github.event.client_payload.dry_run == 'true') && ' (dry run)' || '' }}"
+
+# What is done after the releases of a release train were made public: the issues of their
+# milestones are copied to the OSS repository, their tags are merged (each into its branch, and then
+# forward), pushed once to each repository, and the branches that were built for the testing and the
+# staging are deleted. It is done for the whole train in one run, in the commercial repository. It
+# runs when the tag of a release asks for it (publish-tag.yml dispatches the event post-publish
+# here), and by hand with a version of the train, or its date, as an input (a dry run unless it is
+# unticked). What it does, and the secret that it needs, are in the guide of the reusable workflow
+# that does it:
+#
+#   https://github.com/spring-io/spring-security-actions/blob/0.0.40/docs/post-publish.md
+#
+# The reusable workflow and its actions are in the repository spring-io/spring-security-actions,
+# and are called at the commit of a tag.
+#
+# The work is always done in the commercial repository, so that all the runs wait for one another
+# in one queue: this one is skipped in the OSS repository. An event and a run by hand only run the
+# file of the default branch. The repository needs the secret RELEASE_AUTOMATION_TOKEN.
+
+"on":
+  repository_dispatch:
+    types: [post-publish]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "A version of the release train, for example 7.1.3. Give this or the train"
+        required: false
+        type: string
+      train:
+        description: "The date of the release train, for example 2026.11.19. Give this or a version"
+        required: false
+        type: string
+      process-existing:
+        description: "Do what exists when some tags of the train are missing, which is to wait for them by default"
+        default: false
+        type: boolean
+      dry-run:
+        description: "Only say what would be done: nothing is copied, pushed or deleted. A tag that does not exist yet is replaced by its release branch"
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  post-publish:
+    name: Post publish
+    if: ${{ endsWith(github.repository, '-commercial') }}
+    uses: spring-io/spring-security-actions/.github/workflows/post-publish.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+    with:
+      version: ${{ github.event.client_payload.version || inputs.version }}
+      train: ${{ inputs.train }}
+      process-existing: ${{ github.event_name == 'workflow_dispatch' && inputs.process-existing }}
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || github.event.client_payload.dry_run == 'true' }}
+      release-train-repository: ${{ vars.RELEASE_TRAIN_REPOSITORY }}
+      runs-on: ${{ vars.UBUNTU_RUNS_ON }}
+    secrets:
+      RELEASE_AUTOMATION_TOKEN: ${{ secrets.RELEASE_AUTOMATION_TOKEN }}

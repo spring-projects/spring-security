@@ -1,8 +1,14 @@
 name: Test Release
+description: Tests the release train
 runs:
   using: composite
   steps:
+    - id: environment
+      name: Compute Build Environment
+      uses: spring-io/spring-security-actions/compute-build-environment@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
     - name: Test Release
-      uses: spring-io/spring-security-actions/run-gradle@96df48300f5fa058d0765832d48a534cc6a378d5  # 0.0.3
+      uses: spring-io/spring-security-actions/run-gradle@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+      env:
+        ORG_GRADLE_PROJECT_releaseChannel: ${{ steps.environment.outputs.release-channel }}
       with:
         gradle-args: build
