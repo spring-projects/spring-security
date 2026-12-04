@@ -32,6 +32,7 @@ import org.springframework.util.Assert;
  *
  * @author Daniel Garnier-Moiroux
  * @author Joe Grandja
+ * @author Gabriel Hall
  * @since 7.0
  * @see ClaimAccessor
  * @see OAuth2AuthorizationServerMetadataClaimNames
