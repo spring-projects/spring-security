@@ -19,6 +19,7 @@ package org.springframework.security.oauth2.core.endpoint;
 import java.io.Serial;
 import java.io.Serializable;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,13 +41,13 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
 import org.springframework.web.util.DefaultUriBuilderFactory;
 import org.springframework.web.util.UriBuilder;
-import org.springframework.web.util.UriUtils;
 
 /**
  * A representation of an OAuth 2.0 Authorization Request for the authorization code grant
  * type.
  *
  * @author Joe Grandja
+ * @author Michael Wirth
  * @since 5.0
  * @see AuthorizationGrantType
  * @see OAuth2AuthorizationResponseType
@@ -529,9 +530,10 @@ public class OAuth2AuthorizationRequest implements Serializable {
 			return parameters;
 		}
 
-		// Encode query parameter value according to RFC 3986
+		// Encode query parameter in the application/x-www-form-urlencoded format, as
+		// required by RFC 6749 Appendix B, but keep spaces encoded as %20
 		private static String encodeQueryParam(String value) {
-			return UriUtils.encodeQueryParam(value, StandardCharsets.UTF_8);
+			return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
 		}
 
 	}
