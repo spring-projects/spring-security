@@ -18,6 +18,7 @@ package org.springframework.security.crypto.encrypt;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,7 +49,20 @@ public class RsaKeyHelperTests {
 
 		String pem = StreamUtils
 			.copyToString(new ClassPathResource("/fake.pem", getClass()).getInputStream(), StandardCharsets.UTF_8)
-			.replace(System.lineSeparator(), "\r\n");
+			.lines()
+			.collect(Collectors.joining("\r\n"));
+		KeyPair result = RsaKeyHelper.parseKeyPair(pem);
+		assertThat(result.getPrivate().getEncoded().length > 0).isTrue();
+		assertThat(result.getPrivate().getAlgorithm()).isEqualTo("RSA");
+	}
+
+	@Test
+	public void parsePrivateKeySupportLinuxLineEndings() throws Exception {
+
+		String pem = StreamUtils
+			.copyToString(new ClassPathResource("/fake.pem", getClass()).getInputStream(), StandardCharsets.UTF_8)
+			.lines()
+			.collect(Collectors.joining("\n"));
 		KeyPair result = RsaKeyHelper.parseKeyPair(pem);
 		assertThat(result.getPrivate().getEncoded().length > 0).isTrue();
 		assertThat(result.getPrivate().getAlgorithm()).isEqualTo("RSA");
