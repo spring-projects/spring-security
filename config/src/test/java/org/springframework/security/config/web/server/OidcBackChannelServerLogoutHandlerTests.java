@@ -16,15 +16,29 @@
 
 package org.springframework.security.config.web.server;
 
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Flux;
 
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.security.oauth2.client.oidc.authentication.logout.OidcLogoutToken;
 import org.springframework.security.oauth2.client.oidc.authentication.logout.TestOidcLogoutTokens;
 import org.springframework.security.oauth2.client.oidc.server.session.InMemoryReactiveOidcSessionRegistry;
 import org.springframework.security.oauth2.client.oidc.server.session.ReactiveOidcSessionRegistry;
+import org.springframework.security.oauth2.client.oidc.session.TestOidcSessionInformations;
 import org.springframework.security.oauth2.client.registration.TestClientRegistrations;
+import org.springframework.security.web.server.WebFilterExchange;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.WebFilterChain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests for {@link OidcBackChannelServerLogoutHandler}
@@ -68,6 +82,34 @@ public class OidcBackChannelServerLogoutHandlerTests {
 		MockServerHttpRequest request = MockServerHttpRequest.get("https://server-one.com/back-channel/logout").build();
 		String endpoint = logoutHandler.computeLogoutEndpoint(request, this.token);
 		assertThat(endpoint).startsWith("http://localhost:8090/logout");
+	}
+
+	@Test
+	public void setWebClientWhenNullThenIllegalArgumentException() {
+		OidcBackChannelServerLogoutHandler logoutHandler = new OidcBackChannelServerLogoutHandler(this.sessionRegistry);
+		assertThatIllegalArgumentException().isThrownBy(() -> logoutHandler.setWebClient(null));
+	}
+
+	// gh-20212
+	@Test
+	public void logoutWhenCustomWebClientThenUses() throws Exception {
+		try (MockWebServer server = new MockWebServer()) {
+			server.enqueue(new MockResponse().setResponseCode(200));
+			ReactiveOidcSessionRegistry registry = mock(ReactiveOidcSessionRegistry.class);
+			given(registry.removeSessionInformation(any(OidcLogoutToken.class)))
+				.willReturn(Flux.just(TestOidcSessionInformations.create("client-session")));
+			OidcBackChannelServerLogoutHandler logoutHandler = new OidcBackChannelServerLogoutHandler(registry);
+			logoutHandler.setLogoutUri(server.url("/logout").toString());
+			logoutHandler.setWebClient(WebClient.builder().defaultHeader("X-Custom-Client", "true").build());
+			MockServerWebExchange exchange = MockServerWebExchange
+				.from(MockServerHttpRequest.post("https://server-one.com/logout/connect/back-channel/id"));
+			WebFilterExchange filterExchange = new WebFilterExchange(exchange, mock(WebFilterChain.class));
+			logoutHandler.logout(filterExchange, this.token).block();
+			RecordedRequest recorded = server.takeRequest();
+			assertThat(recorded.getHeader("X-Custom-Client")).isEqualTo("true");
+			assertThat(recorded.getHeader("Cookie")).isEqualTo("SESSION=client-session");
+			assertThat(recorded.getBody().readUtf8()).contains("logout_token=");
+		}
 	}
 
 }
