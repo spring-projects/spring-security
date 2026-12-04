@@ -762,6 +762,71 @@ public class NimbusJwtDecoderTests {
 		verifyNoMoreInteractions(restOperations);
 	}
 
+	// gh-20213
+	@Test
+	@SuppressWarnings("removal")
+	public void decodeWhenCacheSharedByDecodersBuiltBeforeCacheIsFilledThenUsesCachedJwkSet() {
+		Cache cache = new ConcurrentMapCache("test-jwk-set-cache");
+		RestOperations restOperations = mock(RestOperations.class);
+		given(restOperations.exchange(any(RequestEntity.class), eq(String.class)))
+			.willReturn(new ResponseEntity<>(JWK_SET, HttpStatus.OK));
+		// @formatter:off
+		NimbusJwtDecoder jwtDecoder1 = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		NimbusJwtDecoder jwtDecoder2 = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		// @formatter:on
+		jwtDecoder1.decode(SIGNED_JWT);
+		jwtDecoder2.decode(SIGNED_JWT);
+		assertThat(cache.get(JWK_SET_URI, String.class)).isEqualTo(JWK_SET);
+		verify(restOperations).exchange(any(RequestEntity.class), eq(String.class));
+		verifyNoMoreInteractions(restOperations);
+	}
+
+	// gh-20213
+	@Test
+	@SuppressWarnings("removal")
+	public void decodeWhenSharedCacheHoldsNewerJwkSetThenUsesIt() throws Exception {
+		Cache cache = new ConcurrentMapCache("test-jwk-set-cache");
+		cache.put(JWK_SET_URI, JWK_SET);
+		RestOperations restOperations = mock(RestOperations.class);
+		// @formatter:off
+		NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		// @formatter:on
+		jwtDecoder.decode(SIGNED_JWT);
+		// another decoder sharing the cache refreshed it with a JWK Set holding a new key
+		cache.put(JWK_SET_URI, NEW_KID_JWK_SET);
+		jwtDecoder.decode(NEW_KID_SIGNED_JWT);
+		verifyNoInteractions(restOperations);
+	}
+
+	// gh-20213
+	@Test
+	@SuppressWarnings("removal")
+	public void decodeWhenSharedCacheHoldsInvalidJwkSetThenFetchesJwkSet() {
+		Cache cache = new ConcurrentMapCache("test-jwk-set-cache");
+		RestOperations restOperations = mock(RestOperations.class);
+		given(restOperations.exchange(any(RequestEntity.class), eq(String.class)))
+			.willReturn(new ResponseEntity<>(JWK_SET, HttpStatus.OK));
+		// @formatter:off
+		NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		// @formatter:on
+		cache.put(JWK_SET_URI, "not a JWK Set");
+		jwtDecoder.decode(SIGNED_JWT);
+		assertThat(cache.get(JWK_SET_URI, String.class)).isEqualTo(JWK_SET);
+		verify(restOperations).exchange(any(RequestEntity.class), eq(String.class));
+	}
+
 	// gh-11621
 	@Test
 	@SuppressWarnings("removal")
