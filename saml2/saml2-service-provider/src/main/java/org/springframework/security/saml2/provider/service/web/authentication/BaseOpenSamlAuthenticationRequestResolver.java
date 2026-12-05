@@ -8,7 +8,7 @@ package org.springframework.security.saml2.provider.service.web.authentication;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -191,7 +191,7 @@ class BaseOpenSamlAuthenticationRequestResolver implements Saml2AuthenticationRe
 				.id(Objects.requireNonNull(authnRequest.getID()));
 			if (registration.getAssertingPartyMetadata().getWantAuthnRequestsSigned()
 					|| registration.isAuthnRequestsSigned()) {
-				Map<String, String> signingParameters = new HashMap<>();
+				Map<String, String> signingParameters = new LinkedHashMap<>();
 				signingParameters.put(Saml2ParameterNames.SAML_REQUEST, deflatedAndEncoded);
 				if (relayState != null) {
 					signingParameters.put(Saml2ParameterNames.RELAY_STATE, relayState);
