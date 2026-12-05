@@ -37,6 +37,7 @@ import org.springframework.security.oauth2.client.registration.ReactiveClientReg
 import org.springframework.security.oauth2.client.registration.TestClientRegistrations;
 import org.springframework.security.oauth2.core.oidc.user.TestOidcUsers;
 import org.springframework.security.oauth2.core.user.TestOAuth2Users;
+import org.springframework.security.web.server.FormPostServerRedirectStrategy;
 import org.springframework.security.web.server.ServerRedirectStrategy;
 import org.springframework.security.web.server.WebFilterExchange;
 import org.springframework.web.server.ServerWebExchange;
@@ -153,6 +154,22 @@ public class OidcClientInitiatedServerLogoutSuccessHandlerTests {
 		this.handler.onLogoutSuccess(f, token).block();
 		assertThat(redirectedUrl(this.exchange)).isEqualTo("https://endpoint?id_token_hint=id-token&"
 				+ "post_logout_redirect_uri=https://rp.example.org/context?forwardUrl%3Dsecured%253Fparam%253Dtrue");
+	}
+
+	@Test
+	public void logoutWhenFormPostAndRedirectUriContainsEqualsThenHiddenInputIsDecoded() {
+		MockServerHttpResponse response = new MockServerHttpResponse();
+		given(this.exchange.getResponse()).willReturn(response);
+		OAuth2AuthenticationToken token = new OAuth2AuthenticationToken(TestOidcUsers.create(),
+				AuthorityUtils.NO_AUTHORITIES, this.registration.getRegistrationId());
+		given(this.exchange.getPrincipal()).willReturn(Mono.just(token));
+		this.handler.setRedirectStrategy(new FormPostServerRedirectStrategy());
+		this.handler.setPostLogoutRedirectUri("https://rp.example.org/context?forwardUrl=secured%3Fparam%3Dtrue");
+		WebFilterExchange f = new WebFilterExchange(this.exchange, this.chain);
+		this.handler.onLogoutSuccess(f, token).block();
+		assertThat(response.getBodyAsString().block())
+			.contains("<input name=\"post_logout_redirect_uri\" type=\"hidden\" "
+					+ "value=\"https://rp.example.org/context?forwardUrl=secured%3Fparam%3Dtrue\" />");
 	}
 
 	@Test
