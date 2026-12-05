@@ -18,7 +18,7 @@ package org.springframework.security.saml2.provider.service.web.authentication.l
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -194,7 +194,7 @@ final class BaseOpenSamlLogoutResponseResolver implements Saml2LogoutResponseRes
 			String xml = serialize(logoutResponse);
 			String deflatedAndEncoded = Saml2Utils.withDecoded(xml).deflate(true).encode();
 			result.samlResponse(deflatedAndEncoded);
-			Map<String, String> signingParameters = new HashMap<>();
+			Map<String, String> signingParameters = new LinkedHashMap<>();
 			signingParameters.put(Saml2ParameterNames.SAML_RESPONSE, deflatedAndEncoded);
 			if (relayState != null) {
 				signingParameters.put(Saml2ParameterNames.RELAY_STATE, relayState);
