@@ -187,6 +187,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 
 	private static final String STATE_URL_ENCODED = "awrD0fCnEcTUPFgmyy2SU89HZNcnAJ60ZW6l39YI0KyVjmIZ%2B004pwm9j55li7BoydXYysH4enZMF21Q";
 
+	private static final String ISSUER_URL_ENCODED = "http%3A%2F%2Flocalhost";
+
 	private static final OAuth2TokenType AUTHORIZATION_CODE_TOKEN_TYPE = new OAuth2TokenType(OAuth2ParameterNames.CODE);
 
 	private static final OAuth2TokenType STATE_TOKEN_TYPE = new OAuth2TokenType(OAuth2ParameterNames.STATE);
@@ -343,7 +345,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
 		String redirectUri = authorizationRequestParameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
 		String code = extractParameterFromRedirectUri(redirectedUrl, "code");
-		assertThat(redirectedUrl).isEqualTo(redirectUri + "&code=" + code + "&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl)
+			.isEqualTo(redirectUri + "&code=" + code + "&state=" + STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorization = this.authorizationService.findByToken(authorizationCode,
@@ -437,7 +440,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andExpect(status().is3xxRedirection())
 			.andReturn();
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
-		assertThat(redirectedUrl).matches("https://example.com\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl)
+			.matches("https://example.com\\?code=.{15,}&state=" + STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,
@@ -488,7 +492,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andExpect(status().is3xxRedirection())
 			.andReturn();
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
-		assertThat(redirectedUrl).matches("https://example.com\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl)
+			.matches("https://example.com\\?code=.{15,}&state=" + STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,
@@ -560,7 +565,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andReturn();
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
 		String expectedRedirectUri = authorizationRequestParameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
-		assertThat(redirectedUrl).matches(expectedRedirectUri + "\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl)
+			.matches(expectedRedirectUri + "\\?code=.{15,}&state=" + STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,
@@ -605,7 +611,7 @@ public class OAuth2AuthorizationCodeGrantTests {
 		String expectedRedirectUri = redirectUri + "&" + "error=invalid_request&" + "error_description="
 				+ UriUtils.encode("OAuth 2.0 Parameter: code_challenge", StandardCharsets.UTF_8) + "&" + "error_uri="
 				+ UriUtils.encode("https://datatracker.ietf.org/doc/html/rfc7636#section-4.4.1", StandardCharsets.UTF_8)
-				+ "&" + "state=" + STATE_URL_ENCODED;
+				+ "&" + "state=" + STATE_URL_ENCODED + "&" + "iss=" + ISSUER_URL_ENCODED;
 		assertThat(redirectedUrl).isEqualTo(expectedRedirectUri);
 	}
 
@@ -629,7 +635,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andReturn();
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
 		String expectedRedirectUri = authorizationRequestParameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
-		assertThat(redirectedUrl).matches(expectedRedirectUri + "\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl)
+			.matches(expectedRedirectUri + "\\?code=.{15,}&state=" + STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,
@@ -727,8 +734,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andReturn();
 
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
-		assertThat(redirectedUrl)
-			.matches(authorizationRequest.getRedirectUri() + "\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl).matches(authorizationRequest.getRedirectUri() + "\\?code=.{15,}&state="
+				+ STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,
@@ -816,8 +823,8 @@ public class OAuth2AuthorizationCodeGrantTests {
 			.andReturn();
 
 		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
-		assertThat(redirectedUrl)
-			.matches(authorizationRequest.getRedirectUri() + "\\?code=.{15,}&state=" + STATE_URL_ENCODED);
+		assertThat(redirectedUrl).matches(authorizationRequest.getRedirectUri() + "\\?code=.{15,}&state="
+				+ STATE_URL_ENCODED + "&iss=" + ISSUER_URL_ENCODED);
 
 		String authorizationCode = extractParameterFromRedirectUri(redirectedUrl, "code");
 		OAuth2Authorization authorizationCodeAuthorization = this.authorizationService.findByToken(authorizationCode,

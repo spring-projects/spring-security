@@ -49,6 +49,12 @@ public SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity h
 * `*AuthenticationSuccessHandler*` -- An internal implementation that handles an "`authenticated`" `OAuth2AuthorizationCodeRequestAuthenticationToken` and returns the `OAuth2AuthorizationResponse`.
 * `*AuthenticationFailureHandler*` -- An internal implementation that uses the `OAuth2Error` associated with the `OAuth2AuthorizationCodeRequestAuthenticationException` and returns the `OAuth2Error` response.
 
+[NOTE]
+The default `AuthenticationSuccessHandler` and `AuthenticationFailureHandler` include the `iss` parameter in the authorization response and error response, as defined in https://www.rfc-editor.org/rfc/rfc9207.html[RFC 9207 OAuth 2.0 Authorization Server Issuer Identification].
+The value of `iss` is the issuer identifier of the authorization server, which allows clients to defend against mix-up attacks.
+Support is also advertised through the `authorization_response_iss_parameter_supported` parameter in the xref:servlet/oauth2/authorization-server/protocol-endpoints.adoc#oauth2AuthorizationServer-oauth2-authorization-server-metadata-endpoint[OAuth2 Authorization Server Metadata] and xref:servlet/oauth2/authorization-server/protocol-endpoints.adoc#oauth2AuthorizationServer-oidc-provider-configuration-endpoint[OpenID Connect Provider Configuration] responses.
+If you configure a custom `authorizationResponseHandler()` or `errorResponseHandler()`, you are responsible for including the `iss` parameter.
+
 [[oauth2AuthorizationServer-oauth2-authorization-endpoint-customizing-authorization-request-validation]]
 === Customizing Authorization Request Validation
 

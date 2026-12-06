@@ -713,6 +713,56 @@ public class OAuth2AuthorizationEndpointFilterTests {
 			.isEqualTo(request.getParameter(OAuth2ParameterNames.REDIRECT_URI) + "?code=code&state=state");
 	}
 
+	@Test
+	public void doFilterWhenAuthorizationRequestAuthenticatedAndIssuerAvailableThenAuthorizationResponseIncludesIssuer()
+			throws Exception {
+		AuthorizationServerContextHolder.setContext(new TestAuthorizationServerContext(
+				AuthorizationServerSettings.builder().build(), () -> "https://example.com/issuer1"));
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthenticationResult = new OAuth2AuthorizationCodeRequestAuthenticationToken(
+				AUTHORIZATION_URI, registeredClient.getClientId(), this.principal, this.authorizationCode,
+				registeredClient.getRedirectUris().iterator().next(), STATE, registeredClient.getScopes());
+		authorizationCodeRequestAuthenticationResult.setAuthenticated(true);
+		given(this.authenticationManager.authenticate(any())).willReturn(authorizationCodeRequestAuthenticationResult);
+
+		MockHttpServletRequest request = createAuthorizationRequest(registeredClient);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		FilterChain filterChain = mock(FilterChain.class);
+
+		this.filter.doFilter(request, response, filterChain);
+
+		verifyNoInteractions(filterChain);
+		assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND.value());
+		assertThat(response.getRedirectedUrl()).isEqualTo(request.getParameter(OAuth2ParameterNames.REDIRECT_URI)
+				+ "?code=code&state=state&iss=https%3A%2F%2Fexample.com%2Fissuer1");
+	}
+
+	@Test
+	public void doFilterWhenAuthorizationRequestAuthenticationExceptionAndIssuerAvailableThenErrorResponseIncludesIssuer()
+			throws Exception {
+		AuthorizationServerContextHolder.setContext(new TestAuthorizationServerContext(
+				AuthorizationServerSettings.builder().build(), () -> "https://example.com/issuer1"));
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2AuthorizationCodeRequestAuthenticationToken authorizationCodeRequestAuthentication = new OAuth2AuthorizationCodeRequestAuthenticationToken(
+				AUTHORIZATION_URI, registeredClient.getClientId(), this.principal,
+				registeredClient.getRedirectUris().iterator().next(), STATE, registeredClient.getScopes(), null);
+		OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.ACCESS_DENIED);
+		given(this.authenticationManager.authenticate(any()))
+			.willThrow(new OAuth2AuthorizationCodeRequestAuthenticationException(error,
+					authorizationCodeRequestAuthentication));
+
+		MockHttpServletRequest request = createAuthorizationRequest(registeredClient);
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		FilterChain filterChain = mock(FilterChain.class);
+
+		this.filter.doFilter(request, response, filterChain);
+
+		verifyNoInteractions(filterChain);
+		assertThat(response.getStatus()).isEqualTo(HttpStatus.FOUND.value());
+		assertThat(response.getRedirectedUrl()).isEqualTo(request.getParameter(OAuth2ParameterNames.REDIRECT_URI)
+				+ "?error=access_denied&state=state&iss=https%3A%2F%2Fexample.com%2Fissuer1");
+	}
+
 	private void doFilterWhenAuthorizationRequestInvalidParameterThenError(RegisteredClient registeredClient,
 			String parameterName, String errorCode, Consumer<MockHttpServletRequest> requestConsumer) throws Exception {
 

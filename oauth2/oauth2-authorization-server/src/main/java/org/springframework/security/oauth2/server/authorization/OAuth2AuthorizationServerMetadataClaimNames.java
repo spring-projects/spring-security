@@ -148,6 +148,16 @@ public class OAuth2AuthorizationServerMetadataClaimNames {
 	 */
 	public static final String DPOP_SIGNING_ALG_VALUES_SUPPORTED = "dpop_signing_alg_values_supported";
 
+	/**
+	 * {@code authorization_response_iss_parameter_supported} - {@code true} to indicate
+	 * support for the {@code iss} parameter in the authorization response.
+	 * @since 7.3
+	 * @see <a target="_blank" href=
+	 * "https://www.rfc-editor.org/rfc/rfc9207.html#section-3">RFC 9207 OAuth 2.0
+	 * Authorization Server Issuer Identification</a>
+	 */
+	public static final String AUTHORIZATION_RESPONSE_ISS_PARAMETER_SUPPORTED = "authorization_response_iss_parameter_supported";
+
 	protected OAuth2AuthorizationServerMetadataClaimNames() {
 	}
 
