@@ -73,6 +73,7 @@ public class CookieMixinTests extends AbstractMixinTests {
 		assertThat(cookie).isNotNull();
 		assertThat(cookie.getName()).isEqualTo("demo");
 		assertThat(cookie.getDomain()).isNull();
+		assertThat(cookie.isHttpOnly()).isFalse();
 	}
 
 	@Test

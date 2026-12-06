@@ -54,7 +54,7 @@ class CookieDeserializer extends JsonDeserializer<Cookie> {
 		cookie.setSecure(readJsonNode(jsonNode, "secure").asBoolean());
 		cookie.setPath(readJsonNode(jsonNode, "path").asText());
 		JsonNode attributes = readJsonNode(jsonNode, "attributes");
-		cookie.setHttpOnly(readJsonNode(attributes, "HttpOnly") != null);
+		cookie.setHttpOnly(!readJsonNode(attributes, "HttpOnly").isMissingNode());
 		return cookie;
 	}
 
