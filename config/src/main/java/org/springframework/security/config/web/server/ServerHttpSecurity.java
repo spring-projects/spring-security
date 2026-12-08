@@ -5044,7 +5044,7 @@ public class ServerHttpSecurity {
 			AuthenticationWebFilter ottWebFilter = new AuthenticationWebFilter(getAuthenticationManager());
 			ottWebFilter.setServerAuthenticationConverter(this.authenticationConverter);
 			ottWebFilter.setAuthenticationFailureHandler(getAuthenticationFailureHandler());
-			ottWebFilter.setAuthenticationSuccessHandler(getAuthenticationSuccessHandler());
+			ottWebFilter.setAuthenticationSuccessHandler(getAuthenticationSuccessHandler(http));
 			ottWebFilter.setRequiresAuthenticationMatcher(
 					ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, this.loginProcessingUrl));
 			ottWebFilter.setSecurityContextRepository(this.securityContextRepository);
@@ -5128,7 +5128,8 @@ public class ServerHttpSecurity {
 			return this;
 		}
 
-		private ServerAuthenticationSuccessHandler getAuthenticationSuccessHandler() {
+		private ServerAuthenticationSuccessHandler getAuthenticationSuccessHandler(ServerHttpSecurity http) {
+			this.defaultSuccessHandler.setRequestCache(http.requestCache.requestCache);
 			if (this.authenticationSuccessHandlers.isEmpty()) {
 				return new DelegatingServerAuthenticationSuccessHandler(this.defaultSuccessHandlers);
 			}
