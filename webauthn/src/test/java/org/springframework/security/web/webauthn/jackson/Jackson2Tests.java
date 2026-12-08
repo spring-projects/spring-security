@@ -31,12 +31,14 @@ import org.springframework.security.web.webauthn.api.AuthenticatorAttachment;
 import org.springframework.security.web.webauthn.api.AuthenticatorAttestationResponse;
 import org.springframework.security.web.webauthn.api.AuthenticatorTransport;
 import org.springframework.security.web.webauthn.api.Bytes;
+import org.springframework.security.web.webauthn.api.COSEAlgorithmIdentifier;
 import org.springframework.security.web.webauthn.api.CredentialPropertiesOutput;
 import org.springframework.security.web.webauthn.api.ImmutableAuthenticationExtensionsClientInput;
 import org.springframework.security.web.webauthn.api.ImmutableAuthenticationExtensionsClientInputs;
 import org.springframework.security.web.webauthn.api.ImmutableAuthenticationExtensionsClientOutputs;
 import org.springframework.security.web.webauthn.api.PublicKeyCredential;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialCreationOptions;
+import org.springframework.security.web.webauthn.api.PublicKeyCredentialParameters;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialRequestOptions;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialType;
 import org.springframework.security.web.webauthn.api.TestPublicKeyCredentialCreationOptions;
@@ -72,6 +74,23 @@ class Jackson2Tests {
 	void writeAuthenticatorAttachment() throws Exception {
 		String value = this.mapper.writeValueAsString(AuthenticatorAttachment.CROSS_PLATFORM);
 		assertThat(value).isEqualTo("\"cross-platform\"");
+	}
+
+	@Test
+	void readCOSEAlgorithmIdentifierWhenMlDsa65() throws Exception {
+		COSEAlgorithmIdentifier identifier = this.mapper.readValue("-49", COSEAlgorithmIdentifier.class);
+		assertThat(identifier).isEqualTo(COSEAlgorithmIdentifier.ML_DSA_65);
+	}
+
+	@Test
+	void writePublicKeyCredentialParametersWhenMlDsa65() throws Exception {
+		String json = this.mapper.writeValueAsString(PublicKeyCredentialParameters.ML_DSA_65);
+		JSONAssert.assertEquals("""
+				{
+				  "type": "public-key",
+				  "alg": -49
+				}
+				""", json, false);
 	}
 
 	@Test

@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.Signature;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.ECGenParameterSpec;
@@ -46,6 +47,7 @@ import com.webauthn4j.data.AuthenticationData;
 import com.webauthn4j.data.AuthenticationRequest;
 import com.webauthn4j.data.attestation.AttestationObject;
 import com.webauthn4j.data.attestation.authenticator.AAGUID;
+import com.webauthn4j.data.attestation.authenticator.AKPCOSEKey;
 import com.webauthn4j.data.attestation.authenticator.AttestedCredentialData;
 import com.webauthn4j.data.attestation.authenticator.AuthenticatorData;
 import com.webauthn4j.data.attestation.authenticator.EC2COSEKey;
@@ -54,6 +56,7 @@ import com.webauthn4j.data.attestation.statement.NoneAttestationStatement;
 import com.webauthn4j.data.extension.authenticator.AuthenticationExtensionAuthenticatorOutput;
 import com.webauthn4j.data.extension.authenticator.RegistrationExtensionAuthenticatorOutput;
 import com.webauthn4j.verifier.exception.MaliciousCounterValueException;
+import com.webauthn4j.verifier.exception.NotAllowedAlgorithmException;
 import org.assertj.core.api.recursive.comparison.RecursiveComparisonConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,6 +102,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatRuntimeException;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.RETURNS_SELF;
@@ -724,6 +728,82 @@ class Webauthn4jRelyingPartyOperationsTests {
 			.authenticate(new RelyingPartyAuthenticationRequest(requestOptions, clonedAuthenticatorReplay)));
 	}
 
+	@Test
+	void registerCredentialWhenMlDsa65RequestedThenRegistersAndAuthenticates() throws Exception {
+		assumeTrue(isMlDsaAvailable(), "ML-DSA requires JDK 24 or later");
+		KeyPair keyPair = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+		ObjectConverter objectConverter = new ObjectConverter();
+		byte[] rpIdHash = sha256("example.localhost");
+		Bytes credentialId = Bytes.random();
+		PublicKeyCredentialCreationOptions creationOptions = TestPublicKeyCredentialCreationOptions
+			.createPublicKeyCredentialCreationOptions()
+			.pubKeyCredParams(PublicKeyCredentialParameters.ML_DSA_65, PublicKeyCredentialParameters.ES256)
+			.build();
+
+		CredentialRecord credentialRecord = this.rpOperations.registerCredential(
+				mlDsaRegistrationRequest(keyPair, credentialId, rpIdHash, creationOptions, objectConverter));
+		assertThat(credentialRecord.getCredentialId()).isEqualTo(credentialId);
+
+		PublicKeyCredentialRequestOptions requestOptions = TestPublicKeyCredentialRequestOptions.create().build();
+		given(this.userEntities.findById(any())).willReturn(TestPublicKeyCredentialUserEntities.userEntity().build());
+		clearInvocations(this.userCredentials);
+		given(this.userCredentials.findByCredentialId(credentialId)).willReturn(credentialRecord);
+		PublicKeyCredential<AuthenticatorAssertionResponse> assertion = assertion(keyPair, "ML-DSA-65", credentialId,
+				rpIdHash, requestOptions, 1, objectConverter);
+
+		assertThatNoException().isThrownBy(
+				() -> this.rpOperations.authenticate(new RelyingPartyAuthenticationRequest(requestOptions, assertion)));
+	}
+
+	@Test
+	void registerCredentialWhenMlDsa65NotRequestedThenException() throws Exception {
+		assumeTrue(isMlDsaAvailable(), "ML-DSA requires JDK 24 or later");
+		KeyPair keyPair = KeyPairGenerator.getInstance("ML-DSA-65").generateKeyPair();
+		PublicKeyCredentialCreationOptions creationOptions = TestPublicKeyCredentialCreationOptions
+			.createPublicKeyCredentialCreationOptions()
+			.build();
+		ImmutableRelyingPartyRegistrationRequest registrationRequest = mlDsaRegistrationRequest(keyPair, Bytes.random(),
+				sha256("example.localhost"), creationOptions, new ObjectConverter());
+
+		assertThatExceptionOfType(NotAllowedAlgorithmException.class)
+			.isThrownBy(() -> this.rpOperations.registerCredential(registrationRequest));
+	}
+
+	private static boolean isMlDsaAvailable() {
+		try {
+			KeyPairGenerator.getInstance("ML-DSA-65");
+			return true;
+		}
+		catch (NoSuchAlgorithmException ex) {
+			return false;
+		}
+	}
+
+	private ImmutableRelyingPartyRegistrationRequest mlDsaRegistrationRequest(KeyPair keyPair, Bytes credentialId,
+			byte[] rpIdHash, PublicKeyCredentialCreationOptions creationOptions, ObjectConverter objectConverter) {
+		AKPCOSEKey coseKey = AKPCOSEKey.create(keyPair.getPublic(), COSEAlgorithmIdentifier.ML_DSA_65);
+		AttestedCredentialData attestedCredentialData = new AttestedCredentialData(AAGUID.ZERO, credentialId.getBytes(),
+				coseKey);
+		AttestationObject attestationObject = new AttestationObject(
+				registrationAuthenticatorData(rpIdHash, attestedCredentialData, 0), new NoneAttestationStatement());
+		byte[] attestationObjectBytes = new AttestationObjectConverter(objectConverter)
+			.convertToBytes(attestationObject);
+		AuthenticatorAttestationResponse attestationResponse = AuthenticatorAttestationResponse.builder()
+			.attestationObject(new Bytes(attestationObjectBytes))
+			.clientDataJSON(clientDataJSON("webauthn.create", creationOptions.getChallenge().toBase64UrlString()))
+			.transports(AuthenticatorTransport.INTERNAL)
+			.build();
+		PublicKeyCredential<AuthenticatorAttestationResponse> registrationCredential = PublicKeyCredential
+			.<AuthenticatorAttestationResponse>builder()
+			.id(credentialId.toBase64UrlString())
+			.rawId(credentialId)
+			.type(PublicKeyCredentialType.PUBLIC_KEY)
+			.response(attestationResponse)
+			.build();
+		return new ImmutableRelyingPartyRegistrationRequest(creationOptions,
+				new RelyingPartyPublicKey(registrationCredential, this.label));
+	}
+
 	private static KeyPair generateEcKeyPair() throws Exception {
 		KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("EC");
 		keyPairGenerator.initialize(new ECGenParameterSpec("secp256r1"));
@@ -797,17 +877,25 @@ class Webauthn4jRelyingPartyOperationsTests {
 	private static PublicKeyCredential<AuthenticatorAssertionResponse> assertionWithSignCount(KeyPair keyPair,
 			Bytes credentialId, byte[] rpIdHash, PublicKeyCredentialRequestOptions requestOptions, long signCount,
 			ObjectConverter objectConverter) throws Exception {
+		return assertion(keyPair, "SHA256withECDSA", credentialId, rpIdHash, requestOptions, signCount,
+				objectConverter);
+	}
+
+	private static PublicKeyCredential<AuthenticatorAssertionResponse> assertion(KeyPair keyPair,
+			String signatureAlgorithm, Bytes credentialId, byte[] rpIdHash,
+			PublicKeyCredentialRequestOptions requestOptions, long signCount, ObjectConverter objectConverter)
+			throws Exception {
 		AuthenticatorData<AuthenticationExtensionAuthenticatorOutput> authenticatorData = new AuthenticatorData<>(
 				rpIdHash, (byte) (UP | UV), signCount);
 		byte[] authenticatorDataBytes = new AuthenticatorDataConverter(objectConverter).convert(authenticatorData);
 		Bytes clientDataJSON = clientDataJSON("webauthn.get", requestOptions.getChallenge().toBase64UrlString());
 		byte[] clientDataHash = sha256(clientDataJSON);
 
-		Signature ecdsa = Signature.getInstance("SHA256withECDSA");
-		ecdsa.initSign(keyPair.getPrivate());
-		ecdsa.update(authenticatorDataBytes);
-		ecdsa.update(clientDataHash);
-		byte[] signature = ecdsa.sign();
+		Signature signer = Signature.getInstance(signatureAlgorithm);
+		signer.initSign(keyPair.getPrivate());
+		signer.update(authenticatorDataBytes);
+		signer.update(clientDataHash);
+		byte[] signature = signer.sign();
 
 		AuthenticatorAssertionResponse response = AuthenticatorAssertionResponse.builder()
 			.authenticatorData(new Bytes(authenticatorDataBytes))

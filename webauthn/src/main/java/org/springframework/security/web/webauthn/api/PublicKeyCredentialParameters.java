@@ -58,6 +58,30 @@ public final class PublicKeyCredentialParameters implements Serializable {
 			COSEAlgorithmIdentifier.RS1);
 
 	/**
+	 * ML-DSA-44 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final PublicKeyCredentialParameters ML_DSA_44 = new PublicKeyCredentialParameters(
+			COSEAlgorithmIdentifier.ML_DSA_44);
+
+	/**
+	 * ML-DSA-65 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final PublicKeyCredentialParameters ML_DSA_65 = new PublicKeyCredentialParameters(
+			COSEAlgorithmIdentifier.ML_DSA_65);
+
+	/**
+	 * ML-DSA-87 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final PublicKeyCredentialParameters ML_DSA_87 = new PublicKeyCredentialParameters(
+			COSEAlgorithmIdentifier.ML_DSA_87);
+
+	/**
 	 * This member specifies the type of credential to be created. The value SHOULD be a
 	 * member of PublicKeyCredentialType but client platforms MUST ignore unknown values,
 	 * ignoring any PublicKeyCredentialParameters with an unknown type.

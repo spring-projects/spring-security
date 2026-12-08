@@ -36,6 +36,13 @@ class COSEAlgorithmIdentifierTests {
 		assertThat(COSEAlgorithmIdentifier.values()).containsExactlyInAnyOrderElementsOf(allMembers);
 	}
 
+	@Test
+	void mlDsaValuesMatchCoseAlgorithmsRegistry() {
+		assertThat(COSEAlgorithmIdentifier.ML_DSA_44.getValue()).isEqualTo(-48);
+		assertThat(COSEAlgorithmIdentifier.ML_DSA_65.getValue()).isEqualTo(-49);
+		assertThat(COSEAlgorithmIdentifier.ML_DSA_87.getValue()).isEqualTo(-50);
+	}
+
 	private <T> T getValue(Field f) {
 		try {
 			return (T) f.get(null);
