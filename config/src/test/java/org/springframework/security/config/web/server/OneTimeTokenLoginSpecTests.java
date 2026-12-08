@@ -282,11 +282,11 @@ public class OneTimeTokenLoginSpecTests {
 		this.spring.register(OneTimeTokenDefaultConfig.class).autowire();
 
 		this.client.mutateWith(SecurityMockServerConfigurers.csrf())
-				.get()
-				.uri((uriBuilder) -> uriBuilder.path("/").build())
-				.exchange()
-				.expectHeader()
-				.location("/login");
+			.get()
+			.uri((uriBuilder) -> uriBuilder.path("/").build())
+			.exchange()
+			.expectHeader()
+			.location("/login");
 	}
 
 	@Test
@@ -317,7 +317,7 @@ public class OneTimeTokenLoginSpecTests {
 	void oneTimeTokenWhenCustomRequestCacheThenRedirectsToSavedRequest() {
 		this.spring.register(OneTimeTokenCustomRequestCacheConfig.class).autowire();
 		ServerRequestCache requestCache = this.spring.getContext()
-				.getBean(OneTimeTokenCustomRequestCacheConfig.class).requestCache;
+			.getBean(OneTimeTokenCustomRequestCacheConfig.class).requestCache;
 		given(requestCache.removeMatchingRequest(ArgumentMatchers.any())).willReturn(Mono.empty());
 		given(requestCache.getRedirectUri(ArgumentMatchers.any())).willReturn(Mono.just(URI.create("/saved")));
 
@@ -348,7 +348,7 @@ public class OneTimeTokenLoginSpecTests {
 
 	private OneTimeToken getLastToken() {
 		OneTimeToken lastToken = this.spring.getContext()
-				.getBean(TestServerOneTimeTokenGenerationSuccessHandler.class).lastToken;
+			.getBean(TestServerOneTimeTokenGenerationSuccessHandler.class).lastToken;
 		return lastToken;
 	}
 
@@ -357,23 +357,23 @@ public class OneTimeTokenLoginSpecTests {
 		this.spring.register(OneTimeTokenDifferentUrlsConfig.class).autowire();
 
 		this.client.mutateWith(SecurityMockServerConfigurers.csrf())
-				.get()
-				.uri((uriBuilder) -> uriBuilder.path("/login").build())
-				.exchange()
-				.expectHeader()
-				.location("/custom-login");
+			.get()
+			.uri((uriBuilder) -> uriBuilder.path("/login").build())
+			.exchange()
+			.expectHeader()
+			.location("/custom-login");
 	}
 
 	@Test
 	void oneTimeTokenWhenNoOneTimeTokenGenerationSuccessHandlerThenException() {
 		assertThatException()
-				.isThrownBy(() -> this.spring.register(OneTimeTokenNotGeneratedOttHandlerConfig.class).autowire())
-				.havingRootCause()
-				.isInstanceOf(IllegalStateException.class)
-				.withMessage("""
-						A ServerOneTimeTokenGenerationSuccessHandler is required to enable oneTimeTokenLogin().
-						Please provide it as a bean or pass it to the oneTimeTokenLogin() DSL.
-						""");
+			.isThrownBy(() -> this.spring.register(OneTimeTokenNotGeneratedOttHandlerConfig.class).autowire())
+			.havingRootCause()
+			.isInstanceOf(IllegalStateException.class)
+			.withMessage("""
+					A ServerOneTimeTokenGenerationSuccessHandler is required to enable oneTimeTokenLogin().
+					Please provide it as a bean or pass it to the oneTimeTokenLogin() DSL.
+					""");
 	}
 
 	@Test
@@ -396,7 +396,7 @@ public class OneTimeTokenLoginSpecTests {
 		// @formatter:on
 
 		ServerGenerateOneTimeTokenRequestResolver resolver = this.spring.getContext()
-				.getBean(ServerGenerateOneTimeTokenRequestResolver.class);
+			.getBean(ServerGenerateOneTimeTokenRequestResolver.class);
 
 		verify(resolver, times(1)).resolve(ArgumentMatchers.any(ServerWebExchange.class));
 	}
