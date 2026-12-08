@@ -49,6 +49,27 @@ public final class COSEAlgorithmIdentifier implements Serializable {
 
 	public static final COSEAlgorithmIdentifier RS1 = new COSEAlgorithmIdentifier(-65535);
 
+	/**
+	 * ML-DSA-44 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final COSEAlgorithmIdentifier ML_DSA_44 = new COSEAlgorithmIdentifier(-48);
+
+	/**
+	 * ML-DSA-65 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final COSEAlgorithmIdentifier ML_DSA_65 = new COSEAlgorithmIdentifier(-49);
+
+	/**
+	 * ML-DSA-87 as defined in <a href="https://www.rfc-editor.org/rfc/rfc9964">RFC
+	 * 9964</a>.
+	 * @since 7.3
+	 */
+	public static final COSEAlgorithmIdentifier ML_DSA_87 = new COSEAlgorithmIdentifier(-50);
+
 	private final long value;
 
 	private COSEAlgorithmIdentifier(long value) {
@@ -65,7 +86,8 @@ public final class COSEAlgorithmIdentifier implements Serializable {
 	}
 
 	public static COSEAlgorithmIdentifier[] values() {
-		return new COSEAlgorithmIdentifier[] { EdDSA, ES256, ES384, ES512, RS256, RS384, RS512, RS1 };
+		return new COSEAlgorithmIdentifier[] { EdDSA, ES256, ES384, ES512, RS256, RS384, RS512, RS1, ML_DSA_44,
+				ML_DSA_65, ML_DSA_87 };
 	}
 
 }
