@@ -10,7 +10,7 @@ run-name: "${{ inputs.tag || github.ref_name }}: Publish Tag${{ github.event_nam
 # (a dry run unless it is unticked). What it does, and the secrets that it needs, are in the guide
 # of the reusable workflow that does it:
 #
-#   https://github.com/spring-io/spring-security-actions/blob/0.0.40/docs/post-publish.md
+#   https://github.com/spring-io/spring-security-actions/blob/0.0.42/docs/post-publish.md
 #
 # The reusable workflow and its actions are in the repository spring-io/spring-security-actions,
 # and are called at the commit of a tag.
@@ -35,19 +35,22 @@ run-name: "${{ inputs.tag || github.ref_name }}: Publish Tag${{ github.event_nam
         default: true
         type: boolean
 
-# The reusable workflow has jobs that need more than read access (the docs are deployed by
-# dispatching a workflow, the release notes create the GitHub release), and a called workflow cannot
-# be given more than its caller has: with less, the run fails at startup.
 permissions:
-  actions: write
-  contents: write
-  issues: read
-  pull-requests: read
+  contents: read
 
 jobs:
   publish-tag:
     name: Publish tag
-    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+    # The reusable workflow has jobs that need more than read access (the docs are deployed by
+    # dispatching a workflow, the release notes create the GitHub release), and a called workflow
+    # cannot be given more than its caller has: with less, the run fails at startup. So the write
+    # access is given to this job only, and not to the other jobs of the workflow.
+    permissions:
+      actions: write
+      contents: write
+      issues: read
+      pull-requests: read
+    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
     with:
       tag: ${{ inputs.tag || github.ref_name }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
@@ -60,7 +63,7 @@ jobs:
     name: Deploy Schema
     needs: publish-tag
     if: vars.DEPLOY_SCHEMA == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@cb98f8fd37991dac91f7ebfd10b803647131c083 # 0.0.40
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
     with:
       java-version: '25'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
