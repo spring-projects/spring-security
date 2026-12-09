@@ -163,7 +163,7 @@ public final class OAuth2ProtectedResourceMetadataFilter extends OncePerRequestF
 		private HttpMessageConverters() {
 		}
 
-		@SuppressWarnings("removal")
+		@SuppressWarnings({ "removal", "NullAway" })
 		private static @Nullable GenericHttpMessageConverter<Object> getJsonMessageConverter() {
 			if (jacksonPresent) {
 				return new GenericHttpMessageConverterAdapter<>(new JacksonJsonHttpMessageConverter());
