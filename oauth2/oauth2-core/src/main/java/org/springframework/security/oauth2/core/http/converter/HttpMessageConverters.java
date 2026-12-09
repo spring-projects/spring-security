@@ -55,7 +55,7 @@ final class HttpMessageConverters {
 	private HttpMessageConverters() {
 	}
 
-	@SuppressWarnings("removal")
+	@SuppressWarnings({ "removal", "NullAway" })
 	static @Nullable GenericHttpMessageConverter<Object> getJsonMessageConverter() {
 		if (jacksonPresent) {
 			return new GenericHttpMessageConverterAdapter<>(new JacksonJsonHttpMessageConverter());
