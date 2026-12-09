@@ -34,12 +34,12 @@ jobs:
           persist-credentials: false
       - id: environment
         name: Compute Build Environment
-        uses: spring-io/spring-security-actions/compute-build-environment@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+        uses: spring-io/spring-security-actions/compute-build-environment@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
   build:
     name: Build
     needs: setup
     if: needs.setup.outputs.snapshot == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     with:
       java-version: '25'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
@@ -52,7 +52,7 @@ jobs:
   deploy-artifacts:
     name: Deploy Artifacts
     needs: [ setup, build ]
-    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-artifacts.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-artifacts.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     with:
       runner: ${{ vars.UBUNTU_RUNS_ON }}
       version: ${{ needs.setup.outputs.version }}
@@ -63,7 +63,7 @@ jobs:
     name: Deploy Schema
     needs: [ setup, deploy-artifacts ]
     if: vars.DEPLOY_SCHEMA == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     with:
       java-version: '25'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
