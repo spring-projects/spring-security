@@ -10,7 +10,7 @@ run-name: "${{ inputs.tag || github.ref_name }}: Publish Tag${{ github.event_nam
 # (a dry run unless it is unticked). What it does, and the secrets that it needs, are in the guide
 # of the reusable workflow that does it:
 #
-#   https://github.com/spring-io/spring-security-actions/blob/0.0.42/docs/post-publish.md
+#   https://github.com/spring-io/spring-security-actions/blob/0.0.43/docs/post-publish.md
 #
 # The reusable workflow and its actions are in the repository spring-io/spring-security-actions,
 # and are called at the commit of a tag.
@@ -50,7 +50,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     with:
       tag: ${{ inputs.tag || github.ref_name }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
@@ -63,7 +63,7 @@ jobs:
     name: Deploy Schema
     needs: publish-tag
     if: vars.DEPLOY_SCHEMA == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     with:
       java-version: '17'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
