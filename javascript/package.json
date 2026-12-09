@@ -35,7 +35,7 @@
   ],
   "devDependencies": {
     "@eslint/js": "^9.6.0",
-    "@types/sinon": "^17.0.3",
+    "@types/sinon": "^22.0.2",
     "chai": "~4.3",
     "esbuild": "^0.25.0",
     "eslint": "^10.16.0",
@@ -45,7 +45,7 @@
     "mocha": "~10.8",
     "prettier": "^3.3.2",
     "prettier-eslint": "~15.0",
-    "sinon": "^18.0.0"
+    "sinon": "^22.1.0"
   },
   "type": "module"
 }
