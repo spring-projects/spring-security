@@ -5,9 +5,9 @@ runs:
   steps:
     - id: environment
       name: Compute Build Environment
-      uses: spring-io/spring-security-actions/compute-build-environment@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+      uses: spring-io/spring-security-actions/compute-build-environment@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
     - name: Test Release
-      uses: spring-io/spring-security-actions/run-gradle@3e8b80c29d052f0f4e013c0dd568f742134ab879 # 0.0.42
+      uses: spring-io/spring-security-actions/run-gradle@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
       env:
         ORG_GRADLE_PROJECT_releaseChannel: ${{ steps.environment.outputs.release-channel }}
       with:
