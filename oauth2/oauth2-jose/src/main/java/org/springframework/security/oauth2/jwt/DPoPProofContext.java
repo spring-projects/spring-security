@@ -163,7 +163,7 @@ public final class DPoPProofContext {
 		private void validate() {
 			if (!"GET".equals(this.method) && !"HEAD".equals(this.method) && !"POST".equals(this.method)
 					&& !"PUT".equals(this.method) && !"PATCH".equals(this.method) && !"DELETE".equals(this.method)
-					&& !"OPTIONS".equals(this.method) && !"TRACE".equals(this.method)) {
+					&& !"OPTIONS".equals(this.method) && !"TRACE".equals(this.method) && !"QUERY".equals(this.method)) {
 				throw new IllegalArgumentException("method is invalid");
 			}
 			URI uri;
