@@ -14,6 +14,7 @@ dependencies {
 
 	optional project(':spring-security-oauth2-jose')
 	optional 'com.nimbusds:oauth2-oidc-sdk'
+	optional 'tools.jackson.core:jackson-databind'
 	optional 'io.projectreactor:reactor-core'
 	optional 'org.springframework:spring-webflux'
 
