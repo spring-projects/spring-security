@@ -22,7 +22,7 @@ com-password4j = "1.8.4"
 io-spring-security = "1.1.8"
 
 [libraries]
-ch-qos-logback-logback-classic = "ch.qos.logback:logback-classic:1.6.6"
+ch-qos-logback-logback-classic = "ch.qos.logback:logback-classic:1.6.8"
 com-fasterxml-jackson-jackson-bom = "com.fasterxml.jackson:jackson-bom:2.22.4"
 com-google-inject-guice = "com.google.inject:guice:3.0"
 com-netflix-nebula-nebula-project-plugin = "com.netflix.nebula:nebula-project-plugin:8.2.0"
@@ -35,7 +35,7 @@ com-jayway-jsonpath-json-path = "com.jayway.jsonpath:json-path:2.10.0"
 commons-collections = "commons-collections:commons-collections:3.2.2"
 io-micrometer-context-propagation = "io.micrometer:context-propagation:1.2.1"
 io-micrometer-micrometer-bom = { module = "io.micrometer:micrometer-bom", version.ref = "micrometer" }
-io-mockk = "io.mockk:mockk:1.14.11"
+io-mockk = "io.mockk:mockk:1.14.12"
 io-projectreactor-reactor-bom = { module = "io.projectreactor:reactor-bom", version.ref = "reactor" }
 io-rsocket-rsocket-bom = { module = "io.rsocket:rsocket-bom", version.ref = "io-rsocket" }
 io-spring-javaformat-spring-javaformat-checkstyle = { module = "io.spring.javaformat:spring-javaformat-checkstyle", version.ref = "io-spring-javaformat" }
@@ -73,7 +73,7 @@ org-bouncycastle-bcprov-jdk15on = { module = "org.bouncycastle:bcprov-jdk18on", 
 org-eclipse-jetty-jetty-server = { module = "org.eclipse.jetty:jetty-server", version.ref = "org-eclipse-jetty" }
 org-eclipse-jetty-jetty-servlet = { module = "org.eclipse.jetty:jetty-servlet", version.ref = "org-eclipse-jetty" }
 org-hamcrest = "org.hamcrest:hamcrest:2.2"
-org-hibernate-orm-hibernate-core = "org.hibernate.orm:hibernate-core:7.4.13.Final"
+org-hibernate-orm-hibernate-core = "org.hibernate.orm:hibernate-core:7.4.17.Final"
 org-hsqldb = "org.hsqldb:hsqldb:2.7.4"
 org-jetbrains-dokka-dokka-gradle-plugin = { module = "org.jetbrains.dokka:dokka-gradle-plugin", version.ref = "org-jetbrains-dokka" }
 org-jetbrains-kotlin-kotlin-bom = { module = "org.jetbrains.kotlin:kotlin-bom", version.ref = "org-jetbrains-kotlin" }
@@ -94,7 +94,7 @@ org-springframework-data-spring-data-bom = { module = "org.springframework.data:
 org-springframework-ldap-spring-ldap-core = { module = "org.springframework.ldap:spring-ldap-core", version.ref = "spring-ldap" }
 org-springframework-spring-framework-bom = { module = "org.springframework:spring-framework-bom", version.ref = "spring-framework" }
 org-synchronoss-cloud-nio-multipart-parser = "org.synchronoss.cloud:nio-multipart-parser:1.1.0"
-tools-jackson-jackson-bom = "tools.jackson:jackson-bom:3.1.7"
+tools-jackson-jackson-bom = "tools.jackson:jackson-bom:3.1.8"
 
 com-google-code-gson-gson = "com.google.code.gson:gson:2.14.0"
 com-thaiopensource-trag = "com.thaiopensource:trang:20091111"
@@ -110,7 +110,7 @@ org-sonarsource-scanner-gradle-sonarqube-gradle-plugin = "org.sonarsource.scanne
 org-instancio-instancio-junit = "org.instancio:instancio-junit:3.7.1"
 
 spring-nullability = 'io.spring.nullability:io.spring.nullability.gradle.plugin:0.0.16'
-webauthn4j-core = 'com.webauthn4j:webauthn4j-core:0.31.10.RELEASE'
+webauthn4j-core = 'com.webauthn4j:webauthn4j-core:0.31.11.RELEASE'
 com-password4j-password4j = { module = "com.password4j:password4j", version.ref = "com-password4j" }
 
 [plugins]
