@@ -136,7 +136,7 @@ public final class PreFilterAuthorizationReactiveMethodInterceptor implements Au
 			Object target = mi.getThis();
 			Class<?> targetClass = (target != null) ? AopUtils.getTargetClass(target) : null;
 			Method specificMethod = AopUtils.getMostSpecificMethod(mi.getMethod(), targetClass);
-			@Nullable String @Nullable [] parameterNames = this.parameterNameDiscoverer.getParameterNames(specificMethod);
+			@Nullable String[] parameterNames = this.parameterNameDiscoverer.getParameterNames(specificMethod);
 			if (parameterNames != null && parameterNames.length > 0) {
 				@Nullable Object[] arguments = mi.getArguments();
 				for (index = 0; index < parameterNames.length; index++) {

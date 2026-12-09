@@ -21,7 +21,6 @@ import java.util.Collection;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletResponse;
-import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.security.access.ConfigAttribute;
@@ -65,7 +64,7 @@ public class InsecureChannelProcessor implements InitializingBean, ChannelProces
 		for (ConfigAttribute attribute : config) {
 			if (supports(attribute)) {
 				if (invocation.getHttpRequest().isSecure()) {
-					@Nullable HttpServletResponse response = invocation.getResponse();
+					HttpServletResponse response = invocation.getResponse();
 					Assert.notNull(response, "HttpServletResponse required");
 					this.entryPoint.commence(invocation.getRequest(), response);
 				}
