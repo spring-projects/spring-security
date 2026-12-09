@@ -7,7 +7,8 @@ on:
   schedule:
     # https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule
     - cron: '29 5 * * *'
-permissions: read-all
+permissions:
+  contents: read
 jobs:
   codeql-analysis-call:
     if: github.event.repository.visibility == 'public'
