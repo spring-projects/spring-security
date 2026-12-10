@@ -71,6 +71,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Tests for {@link OAuth2ClientBeanDefinitionParser}.
  *
  * @author Joe Grandja
+ * @author Michael Wirth
  */
 @ExtendWith({ SpringExtension.class, SpringTestContextExtension.class })
 @SecurityTestExecutionListeners
@@ -114,7 +115,7 @@ public class OAuth2ClientBeanDefinitionParserTests {
 		// @formatter:on
 		assertThat(result.getResponse().getRedirectedUrl()).matches("https://accounts.google.com/o/oauth2/v2/auth\\?"
 				+ "response_type=code&client_id=google-client-id&"
-				+ "scope=scope1%20scope2&state=.{15,}&redirect_uri=http://localhost/callback/google&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
+				+ "scope=scope1%20scope2&state=.{15,}&redirect_uri=http%3A%2F%2Flocalhost%2Fcallback%2Fgoogle&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 	}
 
 	@Test
@@ -136,7 +137,7 @@ public class OAuth2ClientBeanDefinitionParserTests {
 		// @formatter:on
 		assertThat(result.getResponse().getRedirectedUrl()).matches("https://accounts.google.com/o/oauth2/v2/auth\\?"
 				+ "response_type=code&client_id=google-client-id&"
-				+ "scope=scope1%20scope2&state=.{15,}&redirect_uri=http://localhost/callback/google&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
+				+ "scope=scope1%20scope2&state=.{15,}&redirect_uri=http%3A%2F%2Flocalhost%2Fcallback%2Fgoogle&code_challenge=([a-zA-Z0-9\\-\\.\\_\\~]){43}&code_challenge_method=S256");
 		verify(this.clientRegistrationRepository).findByRegistrationId(any());
 	}
 
@@ -151,7 +152,7 @@ public class OAuth2ClientBeanDefinitionParserTests {
 				.andExpect(status().is3xxRedirection())
 				.andExpect(redirectedUrl("https://accounts.google.com/o/oauth2/v2/auth?"
 						+ "response_type=code&client_id=google-client-id&"
-						+ "scope=scope1%20scope2&state=state&redirect_uri=http://localhost/callback/google"));
+						+ "scope=scope1%20scope2&state=state&redirect_uri=http%3A%2F%2Flocalhost%2Fcallback%2Fgoogle"));
 		// @formatter:on
 		verify(this.authorizationRequestResolver).resolve(any());
 	}
