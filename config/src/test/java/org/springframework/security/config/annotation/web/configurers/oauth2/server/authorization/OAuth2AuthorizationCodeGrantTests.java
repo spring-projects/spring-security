@@ -38,6 +38,9 @@ import com.jayway.jsonpath.JsonPath;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.assertj.core.matcher.AssertionMatcher;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -63,6 +66,7 @@ import org.springframework.lang.Nullable;
 import org.springframework.mock.http.client.MockClientHttpResponse;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.RememberMeAuthenticationToken;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.Customizer;
@@ -73,6 +77,7 @@ import org.springframework.security.config.test.SpringTestContext;
 import org.springframework.security.config.test.SpringTestContextExtension;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.keygen.Base64StringKeyGenerator;
 import org.springframework.security.crypto.keygen.StringKeyGenerator;
@@ -131,6 +136,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationConverter;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.RememberMeServices;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.web.servlet.MockMvc;
@@ -141,6 +147,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
+import org.springframework.web.util.WebUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.CoreMatchers.containsString;
@@ -350,6 +357,31 @@ public class OAuth2AuthorizationCodeGrantTests {
 				AUTHORIZATION_CODE_TOKEN_TYPE);
 		assertThat(authorization).isNotNull();
 		assertThat(authorization.getAuthorizationGrantType()).isEqualTo(AuthorizationGrantType.AUTHORIZATION_CODE);
+	}
+
+	// gh-20235
+	@Test
+	public void requestWhenAuthenticatedByRememberMeThenRedirectToClient() throws Exception {
+		this.spring.register(AuthorizationServerConfigurationWithRememberMe.class).autowire();
+
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		this.registeredClientRepository.save(registeredClient);
+
+		MultiValueMap<String, String> authorizationRequestParameters = getAuthorizationRequestParameters(
+				registeredClient);
+		MvcResult mvcResult = this.mvc
+			.perform(get(DEFAULT_AUTHORIZATION_ENDPOINT_URI).queryParams(authorizationRequestParameters)
+				.cookie(new Cookie(RememberMeAuthenticatingServices.COOKIE_NAME, "user")))
+			.andExpect(status().is3xxRedirection())
+			.andReturn();
+		String redirectedUrl = mvcResult.getResponse().getRedirectedUrl();
+		String redirectUri = authorizationRequestParameters.getFirst(OAuth2ParameterNames.REDIRECT_URI);
+		String code = extractParameterFromRedirectUri(redirectedUrl, "code");
+		assertThat(redirectedUrl).isEqualTo(redirectUri + "?code=" + code + "&state=" + STATE_URL_ENCODED);
+
+		OAuth2Authorization authorization = this.authorizationService.findByToken(code, AUTHORIZATION_CODE_TOKEN_TYPE);
+		assertThat(authorization).isNotNull();
+		assertThat(authorization.getPrincipalName()).isEqualTo("user");
 	}
 
 	@Test
@@ -1367,6 +1399,60 @@ public class OAuth2AuthorizationCodeGrantTests {
 			return http.build();
 		}
 		// @formatter:on
+
+	}
+
+	@EnableWebSecurity
+	@Configuration(proxyBeanMethods = false)
+	static class AuthorizationServerConfigurationWithRememberMe extends AuthorizationServerConfiguration {
+
+		// @formatter:off
+		@Bean
+		SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
+			http
+					.oauth2AuthorizationServer(Customizer.withDefaults())
+					.authorizeHttpRequests((authorize) ->
+							authorize.anyRequest().authenticated()
+					)
+					.rememberMe((rememberMe) ->
+							rememberMe
+									.key(RememberMeAuthenticatingServices.KEY)
+									.rememberMeServices(new RememberMeAuthenticatingServices())
+					);
+			return http.build();
+		}
+		// @formatter:on
+
+	}
+
+	/**
+	 * Authenticates the user named in the remember-me cookie, so the request is
+	 * authenticated by {@code RememberMeAuthenticationFilter} rather than up front.
+	 */
+	static final class RememberMeAuthenticatingServices implements RememberMeServices {
+
+		static final String COOKIE_NAME = "remember-me";
+
+		static final String KEY = "remember-me-key";
+
+		@Override
+		public Authentication autoLogin(HttpServletRequest request, HttpServletResponse response) {
+			Cookie cookie = WebUtils.getCookie(request, COOKIE_NAME);
+			if (cookie == null) {
+				return null;
+			}
+			return new RememberMeAuthenticationToken(KEY, cookie.getValue(),
+					AuthorityUtils.createAuthorityList("ROLE_USER"));
+		}
+
+		@Override
+		public void loginFail(HttpServletRequest request, HttpServletResponse response) {
+		}
+
+		@Override
+		public void loginSuccess(HttpServletRequest request, HttpServletResponse response,
+				Authentication successfulAuthentication) {
+		}
 
 	}
 
