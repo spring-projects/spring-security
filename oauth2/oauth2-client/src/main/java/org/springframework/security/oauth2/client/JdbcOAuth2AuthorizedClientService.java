@@ -267,6 +267,9 @@ public class JdbcOAuth2AuthorizedClientService implements OAuth2AuthorizedClient
 			if (OAuth2AccessToken.TokenType.BEARER.getValue().equalsIgnoreCase(rs.getString("access_token_type"))) {
 				tokenType = OAuth2AccessToken.TokenType.BEARER;
 			}
+			else if (OAuth2AccessToken.TokenType.DPOP.getValue().equalsIgnoreCase(rs.getString("access_token_type"))) {
+				tokenType = OAuth2AccessToken.TokenType.DPOP;
+			}
 			OAuth2AccessToken.TokenType tokenTypeToUse = (tokenType != null) ? tokenType
 					: OAuth2AccessToken.TokenType.BEARER;
 			String tokenValue = new String(this.lobHandler.getBlobAsBytes(rs, "access_token_value"),
