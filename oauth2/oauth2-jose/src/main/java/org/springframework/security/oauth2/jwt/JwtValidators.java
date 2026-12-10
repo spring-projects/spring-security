@@ -37,6 +37,7 @@ import org.springframework.util.CollectionUtils;
  *
  * @author Josh Cummings
  * @author Rob Winch
+ * @author Andrey Litvitski
  * @since 5.1
  */
 public final class JwtValidators {
@@ -189,6 +190,18 @@ public final class JwtValidators {
 		 */
 		public AtJwtBuilder audience(String audience) {
 			return validators((v) -> v.put(JwtClaimNames.AUD, new JwtAudienceValidator(audience)));
+		}
+
+		/**
+		 * Validate token timestamps using the provided {@link JwtTimestampValidator}.
+		 * @param validator the timestamp validator to use
+		 * @return the {@link AtJwtBuilder} for further configuration
+		 */
+		public AtJwtBuilder timestampValidator(JwtTimestampValidator validator) {
+			return validators((v) -> {
+				v.put(JwtClaimNames.EXP, require(JwtClaimNames.EXP).and(validator));
+				v.put(JwtClaimNames.IAT, require(JwtClaimNames.IAT).and(validator));
+			});
 		}
 
 		/**

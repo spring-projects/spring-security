@@ -16,6 +16,9 @@
 
 package org.springframework.security.oauth2.jwt;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -37,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThatException;
  *
  * @author Max Batischev
  * @author Giacomo Baso
+ * @author Andrey Litvitski
  */
 public class JwtValidatorsTests {
 
@@ -104,6 +108,31 @@ public class JwtValidatorsTests {
 
 		result = validator.validate(builder.issuer("issuer").build());
 		assertThat(result.getErrors().toString()).doesNotContain("iss");
+	}
+
+	@Test
+	void createAtJwtWhenCustomTimestampValidatorThenUsesCustomClock() {
+		Instant now = Instant.parse("2020-01-01T00:00:00Z");
+		JwtTimestampValidator timestamps = new JwtTimestampValidator();
+		timestamps.setClock(Clock.fixed(now, ZoneOffset.UTC));
+
+		Jwt.Builder builder = TestJwts.jwt()
+			.header(JoseHeaderNames.TYP, "at+jwt")
+			.audience(List.of("audience"))
+			.issuer("issuer")
+			.claim("client_id", "clientId")
+			.issuedAt(now)
+			.expiresAt(now.plusSeconds(300));
+
+		OAuth2TokenValidator<Jwt> validator = JwtValidators.createAtJwtValidator()
+			.audience("audience")
+			.clientId("clientId")
+			.issuer("issuer")
+			.timestampValidator(timestamps)
+			.build();
+
+		OAuth2TokenValidatorResult result = validator.validate(builder.build());
+		assertThat(result.hasErrors()).isFalse();
 	}
 
 	@Test
