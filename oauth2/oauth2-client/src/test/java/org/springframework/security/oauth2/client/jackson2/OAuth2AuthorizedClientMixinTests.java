@@ -167,6 +167,19 @@ public class OAuth2AuthorizedClientMixinTests {
 	}
 
 	@Test
+	public void deserializeWhenDPoPAccessTokenThenDeserializes() throws Exception {
+		OAuth2AccessToken expectedAccessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.DPOP,
+				"dpop-access-token", this.accessToken.getIssuedAt(), this.accessToken.getExpiresAt());
+		OAuth2AuthorizedClient expectedAuthorizedClient = new OAuth2AuthorizedClient(
+				this.clientRegistrationBuilder.build(), this.principalName, expectedAccessToken);
+		String json = asJson(expectedAuthorizedClient);
+		OAuth2AuthorizedClient authorizedClient = this.mapper.readValue(json, OAuth2AuthorizedClient.class);
+		OAuth2AccessToken accessToken = authorizedClient.getAccessToken();
+		assertThat(accessToken.getTokenType()).isEqualTo(OAuth2AccessToken.TokenType.DPOP);
+		assertThat(accessToken.getTokenValue()).isEqualTo(expectedAccessToken.getTokenValue());
+	}
+
+	@Test
 	public void deserializeWhenRequiredAttributesOnlyThenDeserializes() throws Exception {
 		// @formatter:off
 		ClientRegistration expectedClientRegistration = TestClientRegistrations.clientRegistration()
