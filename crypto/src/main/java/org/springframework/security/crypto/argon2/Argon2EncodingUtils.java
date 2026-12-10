@@ -133,6 +133,9 @@ final class Argon2EncodingUtils {
 			throw new IllegalArgumentException("Invalid parallelity parameter");
 		}
 		paramsBuilder.withParallelism(Integer.parseInt(performanceParams[2].substring(2)));
+		if (parts.length < currentPart + 2) {
+			throw new IllegalArgumentException("Invalid encoded Argon2-hash");
+		}
 		paramsBuilder.withSalt(b64decoder.decode(parts[currentPart++]));
 		return new Argon2Hash(b64decoder.decode(parts[currentPart]), paramsBuilder.build());
 	}
