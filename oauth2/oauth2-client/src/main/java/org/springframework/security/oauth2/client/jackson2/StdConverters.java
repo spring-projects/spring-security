@@ -44,6 +44,9 @@ abstract class StdConverters {
 			if (OAuth2AccessToken.TokenType.BEARER.getValue().equalsIgnoreCase(value)) {
 				return OAuth2AccessToken.TokenType.BEARER;
 			}
+			if (OAuth2AccessToken.TokenType.DPOP.getValue().equalsIgnoreCase(value)) {
+				return OAuth2AccessToken.TokenType.DPOP;
+			}
 			return null;
 		}
 
