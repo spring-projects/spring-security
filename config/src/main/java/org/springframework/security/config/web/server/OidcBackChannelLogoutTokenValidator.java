@@ -16,21 +16,24 @@
 
 package org.springframework.security.config.web.server;
 
+import java.net.URL;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimAccessor;
+import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimNames;
 import org.springframework.security.oauth2.client.oidc.authentication.logout.OidcLogoutToken;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.core.converter.ClaimConversionService;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 /**
  * A {@link OAuth2TokenValidator} that validates OIDC Logout Token claims in conformance
@@ -67,25 +70,38 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 	public OAuth2TokenValidatorResult validate(Jwt jwt) {
 		Collection<OAuth2Error> errors = new ArrayList<>();
 
-		LogoutTokenClaimAccessor logoutClaims = jwt::getClaims;
-		Map<String, Object> events = logoutClaims.getEvents();
-		if (events == null) {
+		Object eventsClaim = jwt.getClaim(LogoutTokenClaimNames.EVENTS);
+		if (eventsClaim == null) {
 			errors.add(invalidLogoutToken("events claim must not be null"));
 		}
-		else if (events.get(BACK_CHANNEL_LOGOUT_EVENT) == null) {
-			errors.add(invalidLogoutToken("events claim map must contain \"" + BACK_CHANNEL_LOGOUT_EVENT + "\" key"));
+		else if (!(eventsClaim instanceof Map<?, ?> events)) {
+			errors.add(invalidLogoutToken("events claim must be a map"));
+		}
+		else {
+			Object backChannelLogoutEvent = events.get(BACK_CHANNEL_LOGOUT_EVENT);
+			if (backChannelLogoutEvent == null) {
+				errors
+					.add(invalidLogoutToken("events claim map must contain \"" + BACK_CHANNEL_LOGOUT_EVENT + "\" key"));
+			}
+			else if (!(backChannelLogoutEvent instanceof Map<?, ?> eventMap) || !eventMap.isEmpty()) {
+				errors.add(invalidLogoutToken(
+						"events claim \"" + BACK_CHANNEL_LOGOUT_EVENT + "\" value must be an empty map"));
+			}
 		}
 
-		String issuer = logoutClaims.getIssuer().toExternalForm();
-		if (issuer == null) {
+		Object issuerClaim = jwt.getClaim(LogoutTokenClaimNames.ISS);
+		if (issuerClaim == null) {
 			errors.add(invalidLogoutToken("iss claim must not be null"));
 		}
-		else if (!this.issuer.equals(issuer)) {
-			errors.add(invalidLogoutToken(
-					"iss claim value must match `ClientRegistration#getProviderDetails#getIssuerUri`"));
+		else {
+			URL issuer = ClaimConversionService.getSharedInstance().convert(issuerClaim, URL.class);
+			if (issuer == null || !this.issuer.equals(issuer.toExternalForm())) {
+				errors.add(invalidLogoutToken(
+						"iss claim value must match `ClientRegistration#getProviderDetails#getIssuerUri`"));
+			}
 		}
 
-		List<String> audience = logoutClaims.getAudience();
+		List<String> audience = jwt.getClaimAsStringList(LogoutTokenClaimNames.AUD);
 		if (audience == null) {
 			errors.add(invalidLogoutToken("aud claim must not be null"));
 		}
@@ -93,21 +109,28 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 			errors.add(invalidLogoutToken("aud claim value must include `ClientRegistration#getClientId`"));
 		}
 
-		Instant issuedAt = logoutClaims.getIssuedAt();
-		if (issuedAt == null) {
+		Object issuedAtClaim = jwt.getClaim(LogoutTokenClaimNames.IAT);
+		if (issuedAtClaim == null) {
 			errors.add(invalidLogoutToken("iat claim must not be null"));
 		}
+		else if (ClaimConversionService.getSharedInstance().convert(issuedAtClaim, Instant.class) == null) {
+			errors.add(invalidLogoutToken("iat claim must be a valid timestamp"));
+		}
 
-		String jwtId = logoutClaims.getId();
+		String jwtId = jwt.getClaimAsString(LogoutTokenClaimNames.JTI);
 		if (jwtId == null) {
 			errors.add(invalidLogoutToken("jti claim must not be null"));
 		}
+		else if (!StringUtils.hasText(jwtId)) {
+			errors.add(invalidLogoutToken("jti claim must not be empty"));
+		}
 
-		if (logoutClaims.getSubject() == null && logoutClaims.getSessionId() == null) {
+		if (jwt.getClaimAsString(LogoutTokenClaimNames.SUB) == null
+				&& jwt.getClaimAsString(LogoutTokenClaimNames.SID) == null) {
 			errors.add(invalidLogoutToken("sub and sid claims must not both be null"));
 		}
 
-		if (logoutClaims.getClaim("nonce") != null) {
+		if (jwt.getClaim("nonce") != null) {
 			errors.add(invalidLogoutToken("nonce claim must not be present"));
 		}
 
