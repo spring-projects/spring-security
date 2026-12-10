@@ -16,6 +16,8 @@
 
 package org.springframework.security.oauth2.server.resource.web;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -29,11 +31,13 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.server.resource.BearerTokenError;
 import org.springframework.security.oauth2.server.resource.BearerTokenErrors;
 import org.springframework.util.StringUtils;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * The default {@link BearerTokenResolver} implementation based on RFC 6750.
  *
  * @author Vedran Pavic
+ * @author Andrey Litvitski
  * @since 5.1
  * @see <a href="https://tools.ietf.org/html/rfc6750#section-2" target="_blank">RFC 6750
  * Section 2: Authenticated Requests</a>
@@ -119,7 +123,7 @@ public final class DefaultBearerTokenResolver implements BearerTokenResolver {
 		}
 
 		String queryString = request.getQueryString();
-		if (queryString != null && queryString.contains(ACCESS_TOKEN_PARAMETER_NAME)) {
+		if (queryString != null && containsAccessTokenParameter(queryString)) {
 			return null;
 		}
 
@@ -159,6 +163,22 @@ public final class DefaultBearerTokenResolver implements BearerTokenResolver {
 	 */
 	public void setBearerTokenHeaderName(String bearerTokenHeaderName) {
 		this.bearerTokenHeaderName = bearerTokenHeaderName;
+	}
+
+	private boolean containsAccessTokenParameter(String queryString) {
+		try {
+			return UriComponentsBuilder.newInstance()
+				.query(queryString)
+				.build()
+				.getQueryParams()
+				.keySet()
+				.stream()
+				.map((name) -> URLDecoder.decode(name, StandardCharsets.UTF_8))
+				.anyMatch(ACCESS_TOKEN_PARAMETER_NAME::equals);
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
 	}
 
 }

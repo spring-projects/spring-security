@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  * Tests for {@link DefaultBearerTokenResolver}.
  *
  * @author Vedran Pavic
+ * @author Andrey Litvitski
  */
 public class DefaultBearerTokenResolverTests {
 
@@ -235,6 +236,19 @@ public class DefaultBearerTokenResolverTests {
 		request.addParameter("access_token", TEST_TOKEN);
 
 		assertThat(this.resolver.resolve(request)).isNull();
+	}
+
+	@Test
+	public void resolveWhenFormParameterIsSupportedAndQueryParameterValueContainsAccessTokenThenTokenIsResolved() {
+		this.resolver.setAllowFormEncodedBodyParameter(true);
+
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.setMethod("POST");
+		request.setContentType("application/x-www-form-urlencoded");
+		request.setQueryString("state=access_token");
+		request.addParameter("access_token", TEST_TOKEN);
+
+		assertThat(this.resolver.resolve(request)).isEqualTo(TEST_TOKEN);
 	}
 
 	@Test
