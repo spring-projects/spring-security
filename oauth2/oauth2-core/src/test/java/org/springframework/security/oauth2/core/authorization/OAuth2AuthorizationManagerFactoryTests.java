@@ -88,6 +88,17 @@ public class OAuth2AuthorizationManagerFactoryTests {
 		assertUserDenied(factory.hasAllScopes(MSG_READ, MSG_WRITE), SCOPE_MSG_READ);
 	}
 
+	@Test
+	public void hasScopeWhenEmptyScopePrefixThenUsesScopeAsAuthority() {
+		DefaultOAuth2AuthorizationManagerFactory<String> factory = new DefaultOAuth2AuthorizationManagerFactory<>();
+		factory.setScopePrefix("");
+		assertUserGranted(factory.hasScope(MSG_READ), MSG_READ);
+		assertUserDenied(factory.hasScope(MSG_WRITE), MSG_READ);
+		assertUserGranted(factory.hasAnyScope(MSG_READ, MSG_WRITE), MSG_READ);
+		assertUserGranted(factory.hasAllScopes(MSG_READ, MSG_WRITE), MSG_READ, MSG_WRITE);
+		assertUserDenied(factory.hasAllScopes(MSG_READ, MSG_WRITE), MSG_READ);
+	}
+
 	private void assertUserGranted(AuthorizationManager<String> manager, String... authorities) {
 		AuthorizationResult authorizationResult = createAuthorizationResult(manager, authorities);
 		assertThat(authorizationResult).isNotNull();
