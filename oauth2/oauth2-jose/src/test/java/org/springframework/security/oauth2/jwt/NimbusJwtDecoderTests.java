@@ -762,6 +762,30 @@ public class NimbusJwtDecoderTests {
 		verifyNoMoreInteractions(restOperations);
 	}
 
+	// gh-20213
+	@Test
+	@SuppressWarnings("removal")
+	public void decodeWhenSharedCacheThenRetrieveJwkSetFromCache() {
+		Cache cache = new ConcurrentMapCache("test-jwk-set-cache");
+		RestOperations restOperations = mock(RestOperations.class);
+		given(restOperations.exchange(any(RequestEntity.class), eq(String.class)))
+			.willReturn(new ResponseEntity<>(JWK_SET, HttpStatus.OK));
+		// @formatter:off
+		NimbusJwtDecoder jwtDecoder1 = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		NimbusJwtDecoder jwtDecoder2 = NimbusJwtDecoder.withJwkSetUri(JWK_SET_URI)
+				.restOperations(restOperations)
+				.cache(cache)
+				.build();
+		// @formatter:on
+		jwtDecoder1.decode(SIGNED_JWT);
+		jwtDecoder2.decode(SIGNED_JWT);
+		verify(restOperations).exchange(any(RequestEntity.class), eq(String.class));
+		verifyNoMoreInteractions(restOperations);
+	}
+
 	// gh-11621
 	@Test
 	@SuppressWarnings("removal")
