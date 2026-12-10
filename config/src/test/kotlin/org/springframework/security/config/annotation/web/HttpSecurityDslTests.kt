@@ -705,7 +705,7 @@ class HttpSecurityDslTests {
         }
 
         @Bean
-        open fun headersDsl(): HttpSecurityDsl.() -> Unit {
+        open fun csrfDsl(): HttpSecurityDsl.() -> Unit {
             return {
                 csrf {
                     disable()
