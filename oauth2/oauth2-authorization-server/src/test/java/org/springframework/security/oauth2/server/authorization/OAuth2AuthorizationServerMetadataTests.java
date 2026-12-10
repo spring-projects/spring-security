@@ -269,6 +269,36 @@ public class OAuth2AuthorizationServerMetadataTests {
 	}
 
 	@Test
+	public void buildWhenMissingAuthorizationEndpointAndGrantTypesNotUsingItThenCreated() {
+		OAuth2AuthorizationServerMetadata authorizationServerMetadata = this.minimalBuilder
+			.grantType("client_credentials")
+			.claims((claims) -> claims.remove(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT))
+			.build();
+
+		assertThat(authorizationServerMetadata.getAuthorizationEndpoint()).isNull();
+		assertThat(authorizationServerMetadata.getGrantTypes()).containsExactly("client_credentials");
+	}
+
+	@Test
+	public void buildWhenMissingAuthorizationEndpointAndAuthorizationCodeGrantTypeThenThrowIllegalArgumentException() {
+		Builder builder = this.minimalBuilder.grantType("client_credentials")
+			.grantType("authorization_code")
+			.claims((claims) -> claims.remove(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT));
+
+		assertThatIllegalArgumentException().isThrownBy(builder::build)
+			.withMessage("authorizationEndpoint cannot be null");
+	}
+
+	@Test
+	public void buildWhenMissingAuthorizationEndpointAndImplicitGrantTypeThenThrowIllegalArgumentException() {
+		Builder builder = this.minimalBuilder.grantType("implicit")
+			.claims((claims) -> claims.remove(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT));
+
+		assertThatIllegalArgumentException().isThrownBy(builder::build)
+			.withMessage("authorizationEndpoint cannot be null");
+	}
+
+	@Test
 	public void buildWhenAuthorizationEndpointNotUrlThenThrowIllegalArgumentException() {
 		Builder builder = this.minimalBuilder.claims((claims) -> claims
 			.put(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT, "not an url"));
