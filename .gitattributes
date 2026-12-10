@@ -16,3 +16,5 @@
 *.png      binary
 *.hsx      binary
 *.serialized binary
+*.jks binary
+*.pkcs12 binary
