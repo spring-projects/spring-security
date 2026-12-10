@@ -52,7 +52,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * 				// Possibly more configuration ...
  * 			.formLogin((formLogin) -> formLogin // enable form based log in
  * 				// set permitAll for all URLs associated with Form Login
- * 				permitAll());
+ * 				.permitAll());
  * 		return http.build();
  * 	}
  *
