@@ -51,6 +51,18 @@ public class OAuth2AccessTokenTests {
 	}
 
 	@Test
+	public void tokenTypeEqualsWhenValuesDifferOnlyByCaseThenEqual() {
+		OAuth2AccessToken.TokenType bearer = new OAuth2AccessToken.TokenType("bearer");
+		assertThat(bearer).isEqualTo(OAuth2AccessToken.TokenType.BEARER);
+	}
+
+	@Test
+	public void tokenTypeHashCodeWhenValuesDifferOnlyByCaseThenSameHashCode() {
+		OAuth2AccessToken.TokenType bearer = new OAuth2AccessToken.TokenType("bearer");
+		assertThat(bearer).hasSameHashCodeAs(OAuth2AccessToken.TokenType.BEARER);
+	}
+
+	@Test
 	public void constructorWhenTokenTypeIsNullThenThrowIllegalArgumentException() {
 		assertThatIllegalArgumentException()
 			.isThrownBy(() -> new OAuth2AccessToken(null, TOKEN_VALUE, ISSUED_AT, EXPIRES_AT));
