@@ -16,7 +16,7 @@ org-opensaml5 = "5.1.6"
 reactor = "2025.0.10"
 spring-data-bom = "2025.1.10"
 spring-framework = "7.0.12"
-spring-ldap = "4.0.7"
+spring-ldap = "4.0.8"
 com-password4j = "1.8.4"
 io-spring-security = "1.1.10"
 
