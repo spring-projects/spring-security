@@ -39,7 +39,7 @@
     "chai": "~4.3",
     "esbuild": "^0.28.2",
     "eslint": "^9.6.0",
-    "eslint-config-prettier": "^9.1.0",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "mocha": "~10.8",
