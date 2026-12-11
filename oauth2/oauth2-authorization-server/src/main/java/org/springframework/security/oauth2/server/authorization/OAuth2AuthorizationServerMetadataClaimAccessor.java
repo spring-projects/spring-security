@@ -229,4 +229,16 @@ public interface OAuth2AuthorizationServerMetadataClaimAccessor extends ClaimAcc
 		return getClaimAsStringList(OAuth2AuthorizationServerMetadataClaimNames.DPOP_SIGNING_ALG_VALUES_SUPPORTED);
 	}
 
+	/**
+	 * Returns {@code true} to indicate support for the {@code iss} parameter in the
+	 * authorization response {@code (authorization_response_iss_parameter_supported)}.
+	 * @return {@code true} to indicate support for the {@code iss} parameter in the
+	 * authorization response, {@code false} otherwise
+	 * @since 7.3
+	 */
+	default boolean isAuthorizationResponseIssParameterSupported() {
+		return Boolean.TRUE.equals(getClaimAsBoolean(
+				OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_RESPONSE_ISS_PARAMETER_SUPPORTED));
+	}
+
 }

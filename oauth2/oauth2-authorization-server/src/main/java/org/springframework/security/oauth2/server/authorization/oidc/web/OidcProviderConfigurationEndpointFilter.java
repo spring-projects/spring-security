@@ -117,6 +117,7 @@ public final class OidcProviderConfigurationEndpointFilter extends OncePerReques
 			.tokenIntrospectionEndpointAuthenticationMethods(clientAuthenticationMethods())
 			.codeChallengeMethod("S256")
 			.tlsClientCertificateBoundAccessTokens(true)
+			.authorizationResponseIssParameterSupported(true)
 			.dPoPSigningAlgorithms(dPoPSigningAlgorithms())
 			.subjectType("public")
 			.idTokenSigningAlgorithm(SignatureAlgorithm.RS256.getName())

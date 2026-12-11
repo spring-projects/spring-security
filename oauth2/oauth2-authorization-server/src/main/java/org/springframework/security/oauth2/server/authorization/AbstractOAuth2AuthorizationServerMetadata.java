@@ -398,6 +398,19 @@ public abstract class AbstractOAuth2AuthorizationServerMetadata
 		}
 
 		/**
+		 * Use this {@code authorization_response_iss_parameter_supported} in the
+		 * resulting {@link AbstractOAuth2AuthorizationServerMetadata}, OPTIONAL.
+		 * @param authorizationResponseIssParameterSupported {@code true} to indicate
+		 * support for the {@code iss} parameter in the authorization response
+		 * @return the {@link AbstractBuilder} for further configuration
+		 * @since 7.3
+		 */
+		public B authorizationResponseIssParameterSupported(boolean authorizationResponseIssParameterSupported) {
+			return claim(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_RESPONSE_ISS_PARAMETER_SUPPORTED,
+					authorizationResponseIssParameterSupported);
+		}
+
+		/**
 		 * Add a {@link JwsAlgorithms JSON Web Signature (JWS) algorithm} to the
 		 * collection of {@code dpop_signing_alg_values_supported} in the resulting
 		 * {@link AbstractOAuth2AuthorizationServerMetadata}, OPTIONAL.

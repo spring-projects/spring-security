@@ -227,6 +227,15 @@ public final class OAuth2ParameterNames {
 	 */
 	public static final String REQUEST_URI = "request_uri";
 
+	/**
+	 * {@code iss} - used in Authorization Response and Authorization Error Response.
+	 * @since 7.3
+	 * @see <a target="_blank" href=
+	 * "https://www.rfc-editor.org/rfc/rfc9207.html#section-2">RFC 9207 OAuth 2.0
+	 * Authorization Server Issuer Identification</a>
+	 */
+	public static final String ISS = "iss";
+
 	private OAuth2ParameterNames() {
 	}
 
