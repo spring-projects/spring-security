@@ -138,4 +138,30 @@ public class OAuth2AuthorizationTests {
 		assertThat(authorization.getRefreshToken().getToken()).isEqualTo(REFRESH_TOKEN);
 	}
 
+	@Test
+	public void getTokenWhenTokenValueMatchesThenReturnToken() {
+		OAuth2Authorization authorization = OAuth2Authorization.withRegisteredClient(REGISTERED_CLIENT)
+			.principalName(PRINCIPAL_NAME)
+			.authorizationGrantType(AUTHORIZATION_GRANT_TYPE)
+			.token(AUTHORIZATION_CODE)
+			.accessToken(ACCESS_TOKEN)
+			.refreshToken(REFRESH_TOKEN)
+			.build();
+
+		assertThat(authorization.getToken(AUTHORIZATION_CODE.getTokenValue()).getToken()).isEqualTo(AUTHORIZATION_CODE);
+		assertThat(authorization.getToken(ACCESS_TOKEN.getTokenValue()).getToken()).isEqualTo(ACCESS_TOKEN);
+		assertThat(authorization.getToken(REFRESH_TOKEN.getTokenValue()).getToken()).isEqualTo(REFRESH_TOKEN);
+	}
+
+	@Test
+	public void getTokenWhenTokenValueDoesNotMatchThenReturnNull() {
+		OAuth2Authorization authorization = OAuth2Authorization.withRegisteredClient(REGISTERED_CLIENT)
+			.principalName(PRINCIPAL_NAME)
+			.authorizationGrantType(AUTHORIZATION_GRANT_TYPE)
+			.accessToken(ACCESS_TOKEN)
+			.build();
+
+		assertThat(authorization.<OAuth2AccessToken>getToken(ACCESS_TOKEN.getTokenValue() + "-invalid")).isNull();
+	}
+
 }
