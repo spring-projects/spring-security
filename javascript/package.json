@@ -44,7 +44,7 @@
     "globals": "^17.15.0",
     "mocha": "~10.8",
     "prettier": "^3.10.2",
-    "prettier-eslint": "~15.0",
+    "prettier-eslint": "~17.1",
     "sinon": "^22.1.0"
   },
   "type": "module"
