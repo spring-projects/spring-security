@@ -119,11 +119,22 @@ public final class DefaultBearerTokenResolver implements BearerTokenResolver {
 		}
 
 		String queryString = request.getQueryString();
-		if (queryString != null && queryString.contains(ACCESS_TOKEN_PARAMETER_NAME)) {
+		if (queryString != null && hasAccessTokenParameter(queryString)) {
 			return null;
 		}
 
 		return resolveToken(request.getParameterValues(ACCESS_TOKEN_PARAMETER_NAME));
+	}
+
+	private static boolean hasAccessTokenParameter(String queryString) {
+		for (String parameter : queryString.split("&")) {
+			int index = parameter.indexOf('=');
+			String name = (index != -1) ? parameter.substring(0, index) : parameter;
+			if (ACCESS_TOKEN_PARAMETER_NAME.equals(name)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
