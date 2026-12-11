@@ -564,6 +564,43 @@ fun authenticationManager(
 ----
 ======
 
+[[ldap-java-object-decoding]]
+== Java Object Decoding
+
+LDAP entries can store serialized Java objects or JNDI references (for example, in `javaSerializedData` or `javaReferenceAddress` attributes).
+When a search sets the JNDI returning object flag, the JNDI provider decodes these values into Java objects, which is a well-known attack vector when the directory content cannot be fully trusted.
+
+Spring Security does not need this decoding, since it reads only the attributes and the distinguished name of each entry.
+For this reason, `SpringSecurityLdapTemplate` does not set the returning object flag by default, and builds its results from the returned attributes.
+This applies to the searches performed by `FilterBasedLdapUserSearch`, `DefaultLdapAuthoritiesPopulator`, and `NestedLdapAuthoritiesPopulator`.
+
+If your application uses `SpringSecurityLdapTemplate` directly and relies on object decoding, you can opt back in by supplying `SearchControls` with the flag set:
+
+[tabs]
+======
+Java::
++
+[source,java,role="primary"]
+----
+SearchControls searchControls = new SearchControls();
+searchControls.setSearchScope(SearchControls.SUBTREE_SCOPE);
+searchControls.setReturningObjFlag(true);
+SpringSecurityLdapTemplate template = new SpringSecurityLdapTemplate(contextSource);
+template.setSearchControls(searchControls);
+----
+
+Kotlin::
++
+[source,kotlin,role="secondary"]
+----
+val searchControls = SearchControls()
+searchControls.searchScope = SearchControls.SUBTREE_SCOPE
+searchControls.returningObjFlag = true
+val template = SpringSecurityLdapTemplate(contextSource)
+template.setSearchControls(searchControls)
+----
+======
+
 == Active Directory
 
 Active Directory supports its own non-standard authentication options, and the normal usage pattern does not fit too cleanly with the standard `LdapAuthenticationProvider`.
