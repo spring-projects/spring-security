@@ -38,7 +38,7 @@
     "@types/sinon": "^22.0.2",
     "chai": "~4.3",
     "esbuild": "^0.28.2",
-    "eslint": "^9.6.0",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
