@@ -29,6 +29,7 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2RefreshToken;
 import org.springframework.security.oauth2.core.OAuth2Token;
 import org.springframework.security.oauth2.core.OAuth2TokenIntrospectionClaimNames;
 import org.springframework.security.oauth2.core.converter.ClaimConversionService;
@@ -102,7 +103,15 @@ public final class OAuth2TokenIntrospectionAuthenticationProvider implements Aut
 
 		OAuth2Authorization.Token<OAuth2Token> authorizedToken = authorization
 			.getToken(tokenIntrospectionAuthentication.getToken());
-		Assert.notNull(authorizedToken, "authorizedToken cannot be null");
+		if (authorizedToken == null || !(authorizedToken.getToken() instanceof OAuth2AccessToken
+				|| authorizedToken.getToken() instanceof OAuth2RefreshToken)) {
+			if (this.logger.isTraceEnabled()) {
+				this.logger.trace("Did not authenticate token introspection request since token was not found");
+			}
+			// Return the authentication request when token not found
+			return tokenIntrospectionAuthentication;
+		}
+
 		if (!authorizedToken.isActive()) {
 			if (this.logger.isTraceEnabled()) {
 				this.logger.trace("Did not introspect token since not active");
