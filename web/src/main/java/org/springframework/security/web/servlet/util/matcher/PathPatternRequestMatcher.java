@@ -145,11 +145,12 @@ public final class PathPatternRequestMatcher implements RequestMatcher {
 	}
 
 	private PathContainer getPathContainer(HttpServletRequest request) {
-		RequestPath path;
-		if (ServletRequestPathUtils.hasParsedRequestPath(request)) {
-			path = ServletRequestPathUtils.getParsedRequestPath(request);
-		}
-		else {
+		// Read the attribute once: another thread (for example the request thread
+		// unwinding ServletRequestPathFilter while an async thread commits the
+		// response) may remove it between a hasParsedRequestPath check and a
+		// subsequent getParsedRequestPath call, which would then throw.
+		RequestPath path = (RequestPath) request.getAttribute(ServletRequestPathUtils.PATH_ATTRIBUTE);
+		if (path == null) {
 			path = ServletRequestPathUtils.parseAndCache(request);
 			ServletRequestPathUtils.clearParsedRequestPath(request);
 		}
