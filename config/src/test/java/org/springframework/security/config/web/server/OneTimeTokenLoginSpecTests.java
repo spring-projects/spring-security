@@ -16,6 +16,7 @@
 
 package org.springframework.security.config.web.server;
 
+import java.net.URI;
 import java.util.Collections;
 import java.util.Map;
 
@@ -46,6 +47,7 @@ import org.springframework.security.web.server.authentication.ott.DefaultServerG
 import org.springframework.security.web.server.authentication.ott.ServerGenerateOneTimeTokenRequestResolver;
 import org.springframework.security.web.server.authentication.ott.ServerOneTimeTokenGenerationSuccessHandler;
 import org.springframework.security.web.server.authentication.ott.ServerRedirectOneTimeTokenGenerationSuccessHandler;
+import org.springframework.security.web.server.savedrequest.ServerRequestCache;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.config.EnableWebFlux;
 import org.springframework.web.reactive.function.BodyInserters;
@@ -53,6 +55,8 @@ import org.springframework.web.server.ServerWebExchange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatException;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -309,6 +313,39 @@ public class OneTimeTokenLoginSpecTests {
 		assertThat(response.contains(GENERATE_OTT_PART)).isTrue();
 	}
 
+	@Test
+	void oneTimeTokenWhenCustomRequestCacheThenRedirectsToSavedRequest() {
+		this.spring.register(OneTimeTokenCustomRequestCacheConfig.class).autowire();
+		ServerRequestCache requestCache = this.spring.getContext()
+			.getBean(OneTimeTokenCustomRequestCacheConfig.class).requestCache;
+		given(requestCache.removeMatchingRequest(ArgumentMatchers.any())).willReturn(Mono.empty());
+		given(requestCache.getRedirectUri(ArgumentMatchers.any())).willReturn(Mono.just(URI.create("/saved")));
+
+		// @formatter:off
+		this.client.mutateWith(SecurityMockServerConfigurers.csrf())
+				.post()
+				.uri((uriBuilder) -> uriBuilder.path("/ott/generate").build())
+				.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+				.body(BodyInserters.fromFormData("username", "user"))
+				.exchange()
+				.expectStatus()
+				.is3xxRedirection();
+		// @formatter:on
+
+		String token = getLastToken().getTokenValue();
+
+		// @formatter:off
+		this.client.mutateWith(SecurityMockServerConfigurers.csrf())
+				.post()
+				.uri((uriBuilder) -> uriBuilder.path("/login/ott").queryParam("token", token).build())
+				.exchange()
+				.expectStatus()
+				.is3xxRedirection()
+				.expectHeader().valueEquals("Location", "/saved");
+		// @formatter:on
+		verify(requestCache).getRedirectUri(ArgumentMatchers.any());
+	}
+
 	private OneTimeToken getLastToken() {
 		OneTimeToken lastToken = this.spring.getContext()
 			.getBean(TestServerOneTimeTokenGenerationSuccessHandler.class).lastToken;
@@ -513,6 +550,38 @@ public class OneTimeTokenLoginSpecTests {
 		@Bean
 		ServerGenerateOneTimeTokenRequestResolver resolver() {
 			return Mockito.spy(new DefaultServerGenerateOneTimeTokenRequestResolver());
+		}
+
+		@Bean
+		TestServerOneTimeTokenGenerationSuccessHandler ottSuccessHandler() {
+			return new TestServerOneTimeTokenGenerationSuccessHandler();
+		}
+
+	}
+
+	@Configuration(proxyBeanMethods = false)
+	@EnableWebFlux
+	@EnableWebFluxSecurity
+	@Import(UserDetailsServiceConfig.class)
+	static class OneTimeTokenCustomRequestCacheConfig {
+
+		ServerRequestCache requestCache = mock(ServerRequestCache.class);
+
+		@Bean
+		SecurityWebFilterChain securityWebFilterChain(ServerHttpSecurity http,
+				ServerOneTimeTokenGenerationSuccessHandler ottSuccessHandler) {
+			// @formatter:off
+			http
+					.authorizeExchange((authorize) -> authorize
+							.anyExchange()
+							.authenticated()
+					)
+					.requestCache((cache) -> cache.requestCache(this.requestCache))
+					.oneTimeTokenLogin((ott) -> ott
+							.tokenGenerationSuccessHandler(ottSuccessHandler)
+					);
+			// @formatter:on
+			return http.build();
 		}
 
 		@Bean
