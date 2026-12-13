@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimAccessor;
+import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimNames;
 import org.springframework.security.oauth2.client.oidc.authentication.logout.OidcLogoutToken;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -68,7 +69,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 		Collection<OAuth2Error> errors = new ArrayList<>();
 
 		LogoutTokenClaimAccessor logoutClaims = jwt::getClaims;
-		Map<String, Object> events = logoutClaims.getEvents();
+		Map<String, Object> events = jwt.getClaimAsMap(LogoutTokenClaimNames.EVENTS);
 		if (events == null) {
 			errors.add(invalidLogoutToken("events claim must not be null"));
 		}
@@ -76,7 +77,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 			errors.add(invalidLogoutToken("events claim map must contain \"" + BACK_CHANNEL_LOGOUT_EVENT + "\" key"));
 		}
 
-		String issuer = logoutClaims.getIssuer().toExternalForm();
+		String issuer = jwt.getClaimAsString(LogoutTokenClaimNames.ISS);
 		if (issuer == null) {
 			errors.add(invalidLogoutToken("iss claim must not be null"));
 		}
@@ -85,7 +86,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 					"iss claim value must match `ClientRegistration#getProviderDetails#getIssuerUri`"));
 		}
 
-		List<String> audience = logoutClaims.getAudience();
+		List<String> audience = jwt.getClaimAsStringList(LogoutTokenClaimNames.AUD);
 		if (audience == null) {
 			errors.add(invalidLogoutToken("aud claim must not be null"));
 		}
@@ -98,7 +99,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 			errors.add(invalidLogoutToken("iat claim must not be null"));
 		}
 
-		String jwtId = logoutClaims.getId();
+		String jwtId = jwt.getClaimAsString(LogoutTokenClaimNames.JTI);
 		if (jwtId == null) {
 			errors.add(invalidLogoutToken("jti claim must not be null"));
 		}
