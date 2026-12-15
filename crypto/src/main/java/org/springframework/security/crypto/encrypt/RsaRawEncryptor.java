@@ -33,6 +33,12 @@ import org.jspecify.annotations.Nullable;
 /**
  * An encryptor that uses RSA keys directly, without wrapping via a keystore.
  *
+ * <p>
+ * The constructors that do not accept a key generate a new 2048-bit RSA key pair for each
+ * instance. That key pair is ephemeral: it exists only in memory and is not persisted, so
+ * data encrypted by one instance cannot be decrypted after the application restarts or by
+ * another instance. To encrypt data that must outlive the process, supply a key pair.
+ *
  * @author Dave Syer
  * @since 6.3
  */

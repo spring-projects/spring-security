@@ -62,6 +62,8 @@ final class RsaKeyHelper {
 	private static final Pattern PEM_DATA = Pattern.compile(".*-----BEGIN (.*)-----(.*)-----END (.*)-----",
 			Pattern.DOTALL);
 
+	private static final int KEY_SIZE = 2048;
+
 	private static final byte[] PREFIX = new byte[] { 0, 0, 0, 7, 's', 's', 'h', '-', 'r', 's', 'a' };
 
 	private RsaKeyHelper() {
@@ -154,7 +156,7 @@ final class RsaKeyHelper {
 	static KeyPair generateKeyPair() {
 		try {
 			final KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-			keyGen.initialize(1024);
+			keyGen.initialize(KEY_SIZE);
 			return keyGen.generateKeyPair();
 		}
 		catch (NoSuchAlgorithmException ex) {

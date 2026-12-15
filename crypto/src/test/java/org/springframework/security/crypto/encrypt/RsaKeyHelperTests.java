@@ -18,6 +18,7 @@ package org.springframework.security.crypto.encrypt;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
+import java.security.interfaces.RSAPublicKey;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Ngoc Nhan
  */
 public class RsaKeyHelperTests {
+
+	@Test
+	public void generateKeyPairWhenDefaultThenModulusIs2048Bits() {
+		KeyPair result = RsaKeyHelper.generateKeyPair();
+		assertThat(((RSAPublicKey) result.getPublic()).getModulus().bitLength()).isEqualTo(2048);
+	}
 
 	@Test
 	public void parsePrivateKey() throws Exception {
