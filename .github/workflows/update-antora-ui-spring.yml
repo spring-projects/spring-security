@@ -20,7 +20,6 @@ jobs:
     strategy:
       matrix:
         branch:
-          - '7.0.x'
           - '7.1.x'
           - '7.2.x'
           - 'main'
