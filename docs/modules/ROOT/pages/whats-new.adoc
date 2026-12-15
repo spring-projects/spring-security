@@ -5,6 +5,10 @@
 
 * https://github.com/spring-projects/spring-security/issues/17655[gh-17655] - Make One-Time Token xref:servlet/authentication/onetimetoken.adoc#validating-account-status[account status checks opt-in]
 
+== LDAP
+
+* https://github.com/spring-projects/spring-security/issues/20115[gh-20115] - `SpringSecurityLdapTemplate` no longer sets the JNDI returning object flag by default, so Java objects stored in directory entries (for example, `javaSerializedData` or `javaReferenceAddress` attributes) are not decoded during searches; see xref:servlet/authentication/passwords/ldap.adoc#ldap-java-object-decoding[Java Object Decoding]
+
 == Web
 
 * Since Spring Framework's `HttpMethod#valueOf` now normalizes casing, `StrictServerWebExchangeFirewall` no longer detects a non-canonical-case HTTP method (for example, `get` instead of `GET`) as a distinct value; such requests are processed as the canonical method instead of being rejected. Applications with a customized `ServerExchangeRejectedHandler` should be aware it is no longer invoked for this case.

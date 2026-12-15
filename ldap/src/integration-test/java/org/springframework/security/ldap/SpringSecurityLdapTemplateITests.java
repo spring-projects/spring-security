@@ -16,6 +16,7 @@
 
 package org.springframework.security.ldap;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ldap.UncategorizedLdapException;
 import org.springframework.ldap.core.ContextExecutor;
+import org.springframework.ldap.core.DirContextOperations;
+import org.springframework.ldap.core.NameClassPairCallbackHandler;
 import org.springframework.security.crypto.codec.Utf8;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -205,6 +208,57 @@ public class SpringSecurityLdapTemplateITests {
 		String param = "mouse, jerry";
 
 		this.template.searchForSingleEntry("ou=people", "(cn={0})", new String[] { param });
+	}
+
+	// gh-20115
+	@Test
+	public void searchForSingleEntryWhenDefaultSearchControlsThenReturnsEntryFromAttributes() {
+		DirContextOperations entry = this.template.searchForSingleEntry("ou=people", "(uid={0})",
+				new String[] { "bob" });
+
+		assertThat(entry.getDn().toString()).isEqualTo("uid=bob,ou=people");
+		assertThat(entry.getNameInNamespace()).isEqualTo("uid=bob,ou=people,dc=springframework,dc=org");
+		assertThat(entry.getStringAttribute("uid")).isEqualTo("bob");
+	}
+
+	// gh-20115
+	@Test
+	public void searchForSingleEntryWhenReturningObjFlagSetThenReturnsEntry() {
+		SearchControls controls = new SearchControls();
+		controls.setSearchScope(SearchControls.SUBTREE_SCOPE);
+		controls.setReturningObjFlag(true);
+		this.template.setSearchControls(controls);
+
+		DirContextOperations entry = this.template.searchForSingleEntry("ou=people", "(uid={0})",
+				new String[] { "bob" });
+
+		assertThat(entry.getDn().toString()).isEqualTo("uid=bob,ou=people");
+		assertThat(entry.getNameInNamespace()).isEqualTo("uid=bob,ou=people,dc=springframework,dc=org");
+	}
+
+	// gh-20115
+	@Test
+	public void searchForMultipleAttributeValuesWhenDefaultSearchControlsThenDoesNotReturnObjects() {
+		List<SearchControls> controls = new ArrayList<>();
+		SpringSecurityLdapTemplate template = new SpringSecurityLdapTemplate(this.contextSource) {
+			@Override
+			public void search(String base, String filter, SearchControls searchControls,
+					NameClassPairCallbackHandler handler) {
+				controls.add(searchControls);
+				super.search(base, filter, searchControls, handler);
+			}
+		};
+
+		Set<Map<String, List<String>>> values = template.searchForMultipleAttributeValues("ou=people", "(uid={0})",
+				new String[] { "bob" }, new String[] { "uid" });
+
+		assertThat(controls).singleElement()
+			.satisfies((searchControls) -> assertThat(searchControls.getReturningObjFlag()).isFalse());
+		assertThat(values).singleElement().satisfies((record) -> {
+			assertThat(record.get("uid")).containsExactly("bob");
+			assertThat(record.get(SpringSecurityLdapTemplate.DN_KEY))
+				.containsExactly("uid=bob,ou=people,dc=springframework,dc=org");
+		});
 	}
 
 }

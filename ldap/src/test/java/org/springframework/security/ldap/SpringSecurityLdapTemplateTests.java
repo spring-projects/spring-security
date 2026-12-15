@@ -18,6 +18,7 @@ package org.springframework.security.ldap;
 
 import javax.naming.Name;
 import javax.naming.NamingEnumeration;
+import javax.naming.directory.BasicAttributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.SearchControls;
 import javax.naming.directory.SearchResult;
@@ -29,9 +30,12 @@ import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.ldap.core.DirContextAdapter;
+import org.springframework.ldap.core.DirContextOperations;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -66,9 +70,65 @@ public class SpringSecurityLdapTemplateTests {
 		given(this.resultsEnum.hasMore()).willReturn(true, false);
 		given(this.resultsEnum.next()).willReturn(this.searchResult);
 		given(this.searchResult.getObject()).willReturn(searchResultObject);
-		SpringSecurityLdapTemplate.searchForSingleEntryInternal(this.ctx, mock(SearchControls.class), base, filter,
-				params);
+		SearchControls controls = new SearchControls();
+		controls.setReturningObjFlag(true);
+		SpringSecurityLdapTemplate.searchForSingleEntryInternal(this.ctx, controls, base, filter, params);
 		assertThat(this.searchControls.getValue().getReturningObjFlag()).isTrue();
+	}
+
+	// gh-20115
+	@Test
+	public void searchForSingleEntryInternalWhenDefaultSearchControlsThenDoesNotReturnObjects() throws Exception {
+		Object[] params = new Object[] { "bob" };
+		BasicAttributes attributes = new BasicAttributes(true);
+		attributes.put("uid", "bob");
+		SearchResult result = new SearchResult("uid=bob,ou=people", null, attributes);
+		result.setNameInNamespace("uid=bob,ou=people,dc=springframework,dc=org");
+		given(this.ctx.getNameInNamespace()).willReturn("dc=springframework,dc=org");
+		given(this.ctx.search(any(Name.class), eq("(uid={0})"), eq(params), this.searchControls.capture()))
+			.willReturn(this.resultsEnum);
+		given(this.resultsEnum.hasMore()).willReturn(true, false);
+		given(this.resultsEnum.next()).willReturn(result);
+		DirContextOperations entry = SpringSecurityLdapTemplate.searchForSingleEntryInternal(this.ctx,
+				new SearchControls(), "", "(uid={0})", params);
+		assertThat(this.searchControls.getValue().getReturningObjFlag()).isFalse();
+		assertThat(entry.getDn().toString()).isEqualTo("uid=bob,ou=people");
+		assertThat(entry.getNameInNamespace()).isEqualTo("uid=bob,ou=people,dc=springframework,dc=org");
+		assertThat(entry.getStringAttribute("uid")).isEqualTo("bob");
+	}
+
+	// gh-20115
+	@Test
+	public void searchForSingleEntryInternalWhenReturningObjFlagSetThenReturnsObjects() throws Exception {
+		Object[] params = new Object[] { "bob" };
+		DirContextAdapter searchResultObject = new DirContextAdapter("uid=bob,ou=people");
+		given(this.ctx.getNameInNamespace()).willReturn("dc=springframework,dc=org");
+		given(this.ctx.search(any(Name.class), eq("(uid={0})"), eq(params), this.searchControls.capture()))
+			.willReturn(this.resultsEnum);
+		given(this.resultsEnum.hasMore()).willReturn(true, false);
+		given(this.resultsEnum.next()).willReturn(this.searchResult);
+		given(this.searchResult.getObject()).willReturn(searchResultObject);
+		SearchControls controls = new SearchControls();
+		controls.setReturningObjFlag(true);
+		DirContextOperations entry = SpringSecurityLdapTemplate.searchForSingleEntryInternal(this.ctx, controls, "",
+				"(uid={0})", params);
+		assertThat(this.searchControls.getValue().getReturningObjFlag()).isTrue();
+		assertThat(entry).isSameAs(searchResultObject);
+	}
+
+	// gh-20115
+	@Test
+	public void searchForSingleEntryInternalDoesNotModifySuppliedSearchControls() throws Exception {
+		Object[] params = new Object[] {};
+		given(this.ctx.getNameInNamespace()).willReturn("dc=springframework,dc=org");
+		given(this.ctx.search(any(Name.class), eq(""), eq(params), this.searchControls.capture()))
+			.willReturn(this.resultsEnum);
+		given(this.resultsEnum.hasMore()).willReturn(false);
+		SearchControls controls = new SearchControls();
+		assertThatExceptionOfType(IncorrectResultSizeDataAccessException.class).isThrownBy(
+				() -> SpringSecurityLdapTemplate.searchForSingleEntryInternal(this.ctx, controls, "", "", params));
+		assertThat(this.searchControls.getValue()).isNotSameAs(controls);
+		assertThat(controls.getReturningObjFlag()).isFalse();
 	}
 
 }

@@ -41,11 +41,11 @@ import org.jspecify.annotations.Nullable;
 
 import org.springframework.core.log.LogMessage;
 import org.springframework.dao.IncorrectResultSizeDataAccessException;
-import org.springframework.ldap.core.ContextMapper;
 import org.springframework.ldap.core.ContextSource;
 import org.springframework.ldap.core.DirContextAdapter;
 import org.springframework.ldap.core.DirContextOperations;
 import org.springframework.ldap.core.LdapTemplate;
+import org.springframework.ldap.core.NameClassPairCallbackHandler;
 import org.springframework.ldap.support.LdapNameBuilder;
 import org.springframework.util.Assert;
 import org.springframework.util.ObjectUtils;
@@ -53,6 +53,14 @@ import org.springframework.util.ObjectUtils;
 /**
  * Extension of Spring LDAP's LdapTemplate class which adds extra functionality required
  * by Spring Security.
+ * <p>
+ * By default, searches performed by this template do not set the
+ * {@link SearchControls#setReturningObjFlag(boolean) returning object flag}, so the JNDI
+ * provider does not decode Java objects (such as {@code javaSerializedData} or
+ * {@code javaReferenceAddress} attributes) stored in directory entries. The results are
+ * built from the returned attributes instead. Applications that rely on object decoding
+ * can opt back in by supplying {@link SearchControls} with the flag set to {@code true}
+ * via {@link #setSearchControls(SearchControls)}.
  *
  * @author Ben Alex
  * @author Luke Taylor
@@ -70,8 +78,6 @@ public class SpringSecurityLdapTemplate extends LdapTemplate {
 	 * contains at least this key - the DN of the record itself.
 	 */
 	public static final String DN_KEY = "spring.security.ldap.dn";
-
-	private static final boolean RETURN_OBJECT = true;
 
 	/** Default search controls. */
 	private SearchControls searchControls = new SearchControls();
@@ -170,8 +176,10 @@ public class SpringSecurityLdapTemplate extends LdapTemplate {
 		String formattedFilter = MessageFormat.format(filter, encodedParams);
 		logger.trace(LogMessage.format("Using filter: %s", formattedFilter));
 		HashSet<Map<String, List<String>>> result = new HashSet<>();
-		ContextMapper<?> roleMapper = (ctx) -> {
-			DirContextAdapter adapter = (DirContextAdapter) ctx;
+		NameClassPairCallbackHandler roleMapper = (nameClassPair) -> {
+			SearchResult searchResult = (SearchResult) nameClassPair;
+			DirContextAdapter adapter = new DirContextAdapter(searchResult.getAttributes(),
+					LdapNameBuilder.newInstance(searchResult.getNameInNamespace()).build());
 			Map<String, List<String>> record = new HashMap<>();
 			if (ObjectUtils.isEmpty(attributeNames)) {
 				try {
@@ -192,11 +200,13 @@ public class SpringSecurityLdapTemplate extends LdapTemplate {
 			}
 			record.put(DN_KEY, Collections.singletonList(getAdapterDN(adapter)));
 			result.add(record);
-			return void.class;
 		};
 		SearchControls ctls = new SearchControls();
 		ctls.setSearchScope(this.searchControls.getSearchScope());
+		ctls.setReturningObjFlag(this.searchControls.getReturningObjFlag());
 		ctls.setReturningAttributes((attributeNames != null && attributeNames.length > 0) ? attributeNames : null);
+		// A NameClassPairCallbackHandler (rather than a ContextMapper) is used so that
+		// LdapTemplate does not force the returning object flag to true
 		search(base, formattedFilter, ctls, roleMapper);
 		return result;
 	}
@@ -278,8 +288,8 @@ public class SpringSecurityLdapTemplate extends LdapTemplate {
 		try {
 			while (resultsEnum.hasMore()) {
 				SearchResult searchResult = resultsEnum.next();
-				DirContextAdapter dca = (DirContextAdapter) searchResult.getObject();
-				Assert.notNull(dca, "No object returned by search, DirContext is not correctly configured");
+				DirContextAdapter dca = (searchResult.getObject() instanceof DirContextAdapter adapter) ? adapter
+						: toDirContextAdapter(searchResult, ctxBaseDn);
 				logger.debug(LogMessage.format("Found DN: %s", dca.getDn()));
 				results.add(dca);
 			}
@@ -295,20 +305,43 @@ public class SpringSecurityLdapTemplate extends LdapTemplate {
 	}
 
 	/**
-	 * We need to make sure the search controls has the return object flag set to true, in
-	 * order for the search to return DirContextAdapter instances.
-	 * @param originalControls the {@link SearchControls} that might have the return
-	 * object flag set to true
-	 * @return a {@link SearchControls} that does have the return object flag set to true
+	 * Builds a {@link DirContextAdapter} from the attributes and distinguished name of a
+	 * search result. Used when the search was performed without the returning object
+	 * flag, in which case the JNDI provider does not return an object for the entry.
+	 * @param searchResult the search result
+	 * @param ctxBaseDn the distinguished name of the context the search was performed on
+	 * @return a {@link DirContextAdapter} whose {@link DirContextAdapter#getDn() DN} is
+	 * relative to {@code ctxBaseDn} when the entry is located under it
+	 */
+	private static DirContextAdapter toDirContextAdapter(SearchResult searchResult, LdapName ctxBaseDn) {
+		LdapName dn = LdapNameBuilder.newInstance(searchResult.getNameInNamespace()).build();
+		DirContextAdapter adapter = (searchResult.isRelative() && dn.startsWith(ctxBaseDn))
+				? new DirContextAdapter(searchResult.getAttributes(), dn.getSuffix(ctxBaseDn.size()), ctxBaseDn)
+				: new DirContextAdapter(searchResult.getAttributes(), dn);
+		adapter.setUpdateMode(true);
+		return adapter;
+	}
+
+	/**
+	 * Creates a copy of the supplied {@link SearchControls}, so that the template's
+	 * cached instance is not modified by the search.
+	 * @param originalControls the {@link SearchControls} to copy, including its returning
+	 * object flag
+	 * @return a copy of {@code originalControls}
 	 */
 	private static SearchControls buildControls(SearchControls originalControls) {
 		return new SearchControls(originalControls.getSearchScope(), originalControls.getCountLimit(),
-				originalControls.getTimeLimit(), originalControls.getReturningAttributes(), RETURN_OBJECT,
-				originalControls.getDerefLinkFlag());
+				originalControls.getTimeLimit(), originalControls.getReturningAttributes(),
+				originalControls.getReturningObjFlag(), originalControls.getDerefLinkFlag());
 	}
 
 	/**
 	 * Sets the search controls which will be used for search operations by the template.
+	 * <p>
+	 * The {@link SearchControls#getReturningObjFlag() returning object flag} of the
+	 * supplied controls is honored. It is {@code false} by default, which prevents the
+	 * JNDI provider from decoding Java objects stored in directory entries. Set it to
+	 * {@code true} only if the application relies on such decoding.
 	 * @param searchControls the SearchControls instance which will be cached in the
 	 * template.
 	 */
