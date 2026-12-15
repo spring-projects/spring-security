@@ -23,10 +23,13 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -136,23 +139,25 @@ public class XsdDocumentedTests {
 	}
 
 	/**
-	 * This will check to ensure that the expected number of xsd documents are found to
-	 * ensure that we are validating against the current xsd document. If this test fails,
-	 * all that is needed is to update the schemaDocument and the expected size for this
-	 * test.
+	 * This will check to ensure that the schema being validated is the newest one. The
+	 * XML namespace is in maintenance mode, so no new versioned schema is expected; if
+	 * one is ever added, update the schemaDocumentLocation.
 	 * @return
 	 */
 	@Test
-	public void sizeWhenReadingFilesystemThenIsCorrectNumberOfSchemaFiles() throws IOException {
+	public void sizeWhenReadingFilesystemThenSchemaDocumentIsNewestSchemaFile() throws IOException {
 		ClassPathResource resource = new ClassPathResource(this.schemaDocumentLocation);
+		Pattern versioned = Pattern.compile("spring-security-(\\d+)\\.(\\d+)\\.xsd");
 		// @formatter:off
-		String[] schemas = resource.getFile()
-				.getParentFile()
-				.list((dir, name) -> name.endsWith(".xsd"));
+		String newest = Arrays.stream(resource.getFile().getParentFile().list())
+				.map(versioned::matcher)
+				.filter(Matcher::matches)
+				.max(Comparator.comparingInt((Matcher m) -> Integer.parseInt(m.group(1)))
+						.thenComparingInt((Matcher m) -> Integer.parseInt(m.group(2))))
+				.map(Matcher::group)
+				.orElseThrow();
 		// @formatter:on
-		assertThat(schemas.length)
-			.withFailMessage("the count is equal to 30, if not then schemaDocument needs updating")
-			.isEqualTo(30);
+		assertThat(resource.getFilename()).isEqualTo(newest);
 	}
 
 	/**

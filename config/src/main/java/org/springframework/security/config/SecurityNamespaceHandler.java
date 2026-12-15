@@ -64,6 +64,12 @@ import org.springframework.util.ClassUtils;
  */
 public final class SecurityNamespaceHandler implements NamespaceHandler {
 
+	/**
+	 * The XML namespace is in maintenance mode, so its schema version is frozen and is
+	 * not updated with each release.
+	 */
+	private static final String FROZEN_SCHEMA = "spring-security-7.2.xsd";
+
 	private static final String FILTER_CHAIN_PROXY_CLASSNAME = "org.springframework.security.web.FilterChainProxy";
 
 	private static final String MESSAGE_CLASSNAME = "org.springframework.messaging.Message";
@@ -94,8 +100,8 @@ public final class SecurityNamespaceHandler implements NamespaceHandler {
 	public BeanDefinition parse(Element element, ParserContext pc) {
 		if (!namespaceMatchesVersion(element)) {
 			pc.getReaderContext()
-				.fatal("You cannot use any XSD older than spring-security-7.2.xsd. Either change to spring-security.xsd or spring-security-7.2.xsd",
-						element);
+				.fatal("You cannot use any XSD older than " + FROZEN_SCHEMA
+						+ ". Either change to spring-security.xsd or " + FROZEN_SCHEMA, element);
 		}
 		String name = pc.getDelegate().getLocalName(element);
 		BeanDefinitionParser parser = this.parsers.get(name);
