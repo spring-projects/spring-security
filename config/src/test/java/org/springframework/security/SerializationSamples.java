@@ -313,6 +313,9 @@ final class SerializationSamples {
 			InstancioOfClassApi<?> instancio = Instancio.of(OneTimeTokenAuthenticationToken.class);
 			instancio.supply(Select.all(OneTimeTokenAuthenticationToken.class),
 					(r) -> applyDetails(new OneTimeTokenAuthenticationToken("token")));
+			// the principal is intentionally null; do not let Instancio populate it with
+			// a non-serializable Object
+			instancio.ignore(Select.field(OneTimeTokenAuthenticationToken.class, "principal"));
 			return instancio;
 		});
 
@@ -924,6 +927,8 @@ final class SerializationSamples {
 				"credProps");
 		generatorByClassName.put(credPropsField.getType(),
 				(i) -> ImmutableAuthenticationExtensionsClientInput.credProps);
+		generatorByClassName.put(ImmutableAuthenticationExtensionsClientInput.class,
+				(i) -> ImmutableAuthenticationExtensionsClientInput.credProps);
 		generatorByClassName.put(Bytes.class, (b) -> id);
 		generatorByClassName.put(PublicKeyCredentialDescriptor.class, (d) -> descriptor);
 		// @formatter:off
@@ -1019,7 +1024,7 @@ final class SerializationSamples {
 		InstancioOfClassApi<?> instancio = Instancio.of(clazz);
 		ResolvableType[] generics = ResolvableType.forClass(clazz).getGenerics();
 		for (ResolvableType type : generics) {
-			instancio.withTypeParameters(type.resolve());
+			instancio.withTypeParameters(type.resolve(Object.class));
 		}
 		if (generatorByClassName.containsKey(clazz)) {
 			instancio.supply(Select.all(clazz), generatorByClassName.get(clazz));

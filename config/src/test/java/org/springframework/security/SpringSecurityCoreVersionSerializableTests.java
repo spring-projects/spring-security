@@ -214,17 +214,32 @@ class SpringSecurityCoreVersionSerializableTests {
 				classes.add(clazz);
 				continue;
 			}
-			boolean isReachable = Modifier.isPublic(clazz.getModifiers());
 			boolean hasSampleSerialization = currentVersionFolder.resolve(clazz.getName() + ".serialized")
 				.toFile()
 				.exists();
-			if (hasSerialVersion && isReachable && !hasSampleSerialization) {
+			if (requiresSampleSerialization(clazz) && !hasSampleSerialization) {
 				classes.add(clazz);
 			}
 		}
 		assertThat(classes).describedAs(
 				"Found Serializable classes that are either missing a serialVersionUID or a @SuppressWarnings or a sample serialized file")
 			.isEmpty();
+	}
+
+	/**
+	 * Whether the class is a public type that declares a {@code serialVersionUID}. Every
+	 * such class must be covered by {@link #getClassesToSerialize()} so that a sample is
+	 * generated and verified for backward compatibility, regardless of the value of its
+	 * {@code serialVersionUID}.
+	 */
+	private static boolean requiresSampleSerialization(Class<?> clazz) {
+		if (clazz.isEnum() || clazz.isAnonymousClass() || clazz.getName().contains("Tests")) {
+			return false;
+		}
+		boolean hasSerialVersion = Stream.of(clazz.getDeclaredFields())
+			.map(Field::getName)
+			.anyMatch((n) -> n.equals("serialVersionUID"));
+		return hasSerialVersion && Modifier.isPublic(clazz.getModifiers());
 	}
 
 	static Stream<Class<?>> getClassesToSerialize() throws Exception {
@@ -241,8 +256,9 @@ class SpringSecurityCoreVersionSerializableTests {
 			}
 			boolean matchesExpectedSerialVersion = ObjectStreamClass.lookup(clazz)
 				.getSerialVersionUID() == securitySerialVersionUid;
-			boolean isUnderTest = SerializationSamples.generatorByClassName.containsKey(clazz);
-			if (matchesExpectedSerialVersion || isUnderTest) {
+			boolean isUnderTest = SerializationSamples.generatorByClassName.containsKey(clazz)
+					|| SerializationSamples.instancioByClassName.containsKey(clazz);
+			if (matchesExpectedSerialVersion || isUnderTest || requiresSampleSerialization(clazz)) {
 				classes.add(clazz);
 			}
 		}
