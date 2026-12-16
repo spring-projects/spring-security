@@ -129,9 +129,9 @@ public abstract class AbstractRememberMeServices
 		if (rememberMeCookie == null) {
 			return null;
 		}
-		this.logger.debug("Remember-me cookie detected");
+		this.logger.trace("Found remember-me cookie");
 		if (rememberMeCookie.isEmpty()) {
-			this.logger.debug("Cookie was empty");
+			this.logger.debug("Failed to process remember-me cookie since it was empty");
 			cancelCookie(request, response);
 			return null;
 		}
@@ -139,7 +139,7 @@ public abstract class AbstractRememberMeServices
 			String[] cookieTokens = decodeCookie(rememberMeCookie);
 			UserDetails user = processAutoLoginCookie(cookieTokens, request, response);
 			this.userDetailsChecker.check(user);
-			this.logger.debug("Remember-me cookie accepted");
+			this.logger.debug(LogMessage.format("Accepted remember-me cookie for user '%s'", user.getUsername()));
 			return createSuccessfulAuthentication(request, user);
 		}
 		catch (CookieTheftException ex) {
@@ -147,16 +147,17 @@ public abstract class AbstractRememberMeServices
 			throw ex;
 		}
 		catch (UsernameNotFoundException ex) {
-			this.logger.debug("Remember-me login was valid but corresponding user not found.", ex);
+			this.logger.debug("Failed to process remember-me cookie since user was not found", ex);
 		}
 		catch (InvalidCookieException ex) {
-			this.logger.debug("Invalid remember-me cookie: " + ex.getMessage());
+			this.logger.debug(LogMessage.format("Failed to process remember-me cookie: %s", ex.getMessage()));
 		}
 		catch (AccountStatusException ex) {
-			this.logger.debug("Invalid UserDetails: " + ex.getMessage());
+			this.logger.debug(LogMessage.format("Failed to process remember-me cookie since user is not valid: %s",
+					ex.getMessage()));
 		}
 		catch (RememberMeAuthenticationException ex) {
-			this.logger.debug(ex.getMessage());
+			this.logger.debug(LogMessage.format("Failed to process remember-me cookie: %s", ex.getMessage()));
 		}
 		cancelCookie(request, response);
 		return null;
@@ -217,7 +218,7 @@ public abstract class AbstractRememberMeServices
 			cookieAsPlainText = new String(Base64.getDecoder().decode(cookieValue.getBytes()));
 		}
 		catch (IllegalArgumentException ex) {
-			throw new InvalidCookieException("Cookie token was not Base64 encoded; value was '" + cookieValue + "'");
+			throw new InvalidCookieException("Cookie was not Base64 encoded");
 		}
 		String[] tokens = StringUtils.delimitedListToStringArray(cookieAsPlainText, DELIMITER);
 		for (int i = 0; i < tokens.length; i++) {
@@ -249,7 +250,7 @@ public abstract class AbstractRememberMeServices
 
 	@Override
 	public void loginFail(HttpServletRequest request, HttpServletResponse response) {
-		this.logger.debug("Interactive login attempt was unsuccessful.");
+		this.logger.trace("Cancelling remember-me cookie since interactive login failed");
 		cancelCookie(request, response);
 		onLoginFail(request, response);
 	}
@@ -270,7 +271,7 @@ public abstract class AbstractRememberMeServices
 	public void loginSuccess(HttpServletRequest request, HttpServletResponse response,
 			Authentication successfulAuthentication) {
 		if (!rememberMeRequested(request, this.parameter)) {
-			this.logger.debug("Remember-me login not requested.");
+			this.logger.trace("Did not set remember-me cookie since remember-me was not requested");
 			return;
 		}
 		onLoginSuccess(request, response, successfulAuthentication);
@@ -305,8 +306,8 @@ public abstract class AbstractRememberMeServices
 				return true;
 			}
 		}
-		this.logger.debug(
-				LogMessage.format("Did not send remember-me cookie (principal did not set parameter '%s')", parameter));
+		this.logger.trace(LogMessage.format("Did not set remember-me cookie since request did not set parameter '%s'",
+				parameter));
 		return false;
 	}
 
@@ -332,7 +333,7 @@ public abstract class AbstractRememberMeServices
 	 * logins.
 	 */
 	protected void cancelCookie(HttpServletRequest request, HttpServletResponse response) {
-		this.logger.debug("Cancelling cookie");
+		this.logger.trace("Cancelling remember-me cookie");
 		Cookie cookie = new Cookie(this.cookieName, null);
 		cookie.setMaxAge(0);
 		cookie.setPath(getCookiePath(request));

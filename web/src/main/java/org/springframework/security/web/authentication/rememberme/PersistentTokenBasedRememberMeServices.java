@@ -17,7 +17,6 @@
 package org.springframework.security.web.authentication.rememberme;
 
 import java.security.SecureRandom;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 
@@ -96,8 +95,7 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 	protected UserDetails processAutoLoginCookie(String[] cookieTokens, HttpServletRequest request,
 			HttpServletResponse response) {
 		if (cookieTokens.length != 2) {
-			throw new InvalidCookieException("Cookie token did not contain " + 2 + " tokens, but contained '"
-					+ Arrays.asList(cookieTokens) + "'");
+			throw new InvalidCookieException("Cookie must contain two tokens, but contained " + cookieTokens.length);
 		}
 		String presentedSeries = cookieTokens[0];
 		String presentedToken = cookieTokens[1];
@@ -129,7 +127,8 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 			addCookie(newToken, request, response);
 		}
 		catch (Exception ex) {
-			this.logger.error("Failed to update token: ", ex);
+			this.logger.debug(LogMessage.format("Failed to update token for user '%s', series '%s'",
+					token.getUsername(), token.getSeries()), ex);
 			throw new RememberMeAuthenticationException("Autologin failed due to data access problem");
 		}
 		return getUserDetailsService().loadUserByUsername(token.getUsername());
@@ -144,7 +143,7 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 	protected void onLoginSuccess(HttpServletRequest request, HttpServletResponse response,
 			Authentication successfulAuthentication) {
 		String username = successfulAuthentication.getName();
-		this.logger.debug(LogMessage.format("Creating new persistent login for user %s", username));
+		this.logger.debug(LogMessage.format("Creating new persistent login for user '%s'", username));
 		PersistentRememberMeToken persistentToken = new PersistentRememberMeToken(username, generateSeriesData(),
 				generateTokenData(), new Date());
 		try {
@@ -152,7 +151,8 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 			addCookie(persistentToken, request, response);
 		}
 		catch (Exception ex) {
-			this.logger.error("Failed to save persistent token ", ex);
+			this.logger.debug(LogMessage.format("Failed to save persistent token for user '%s', series '%s'", username,
+					persistentToken.getSeries()), ex);
 		}
 	}
 

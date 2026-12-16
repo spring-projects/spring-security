@@ -97,15 +97,15 @@ public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements Persisten
 			return getTemplate().queryForObject(this.tokensBySeriesSql, this::createRememberMeToken, seriesId);
 		}
 		catch (EmptyResultDataAccessException ex) {
-			this.logger.debug(LogMessage.format("Querying token for series '%s' returned no results.", seriesId), ex);
+			this.logger.debug(LogMessage.format("Failed to find token for series '%s'", seriesId), ex);
 		}
 		catch (IncorrectResultSizeDataAccessException ex) {
-			this.logger.error(LogMessage.format(
-					"Querying token for series '%s' returned more than one value. Series" + " should be unique",
+			this.logger.debug(LogMessage.format(
+					"Failed to load token for series '%s' since more than one was found; series should be unique",
 					seriesId));
 		}
 		catch (DataAccessException ex) {
-			this.logger.error("Failed to load token for series " + seriesId, ex);
+			this.logger.debug(LogMessage.format("Failed to load token for series '%s'", seriesId), ex);
 		}
 		return null;
 	}

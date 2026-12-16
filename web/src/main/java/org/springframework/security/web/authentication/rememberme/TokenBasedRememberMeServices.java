@@ -18,13 +18,14 @@ package org.springframework.security.web.authentication.rememberme;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Arrays;
 import java.util.Date;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.Nullable;
 
+import org.springframework.core.log.LogMessage;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -127,18 +128,19 @@ public class TokenBasedRememberMeServices extends AbstractRememberMeServices {
 			HttpServletResponse response) {
 		if (!isValidCookieTokensLength(cookieTokens)) {
 			throw new InvalidCookieException(
-					"Cookie token did not contain 3 or 4 tokens, but contained '" + Arrays.asList(cookieTokens) + "'");
+					"Cookie must contain three or four tokens, but contained " + cookieTokens.length);
 		}
-		long tokenExpiryTime = getTokenExpiryTime(cookieTokens);
+		long tokenExpiryTime = getTokenExpiryTime(cookieTokens[1]);
 		if (isTokenExpired(tokenExpiryTime)) {
-			throw new InvalidCookieException("Cookie token[1] has expired (expired on '" + new Date(tokenExpiryTime)
+			throw new InvalidCookieException("Cookie has expired (expired on '" + new Date(tokenExpiryTime)
 					+ "'; current time is '" + new Date() + "')");
 		}
 		// Check the user exists. Defer lookup until after expiry time checked, to
 		// possibly avoid expensive database call.
 		UserDetails userDetails = getUserDetailsService().loadUserByUsername(cookieTokens[0]);
-		Assert.notNull(userDetails, () -> "UserDetailsService " + getUserDetailsService()
-				+ " returned null for username " + cookieTokens[0] + ". " + "This is an interface contract violation");
+		if (userDetails == null) {
+			throw new InternalAuthenticationServiceException("UserDetailsService is misconfigured");
+		}
 		// Check signature of token matches remaining details. Must do this after user
 		// lookup, as we need the DAO-derived password. If efficiency was a major issue,
 		// just add in a UserCache implementation, but recall that this method is usually
@@ -151,28 +153,36 @@ public class TokenBasedRememberMeServices extends AbstractRememberMeServices {
 		// signature
 		if (cookieTokens.length == 4) {
 			actualTokenSignature = cookieTokens[3];
-			actualAlgorithm = RememberMeTokenAlgorithm.valueOf(cookieTokens[2]);
+			actualAlgorithm = getCookieAlgorithm(cookieTokens[2]);
 		}
 		String expectedTokenSignature = makeTokenSignature(tokenExpiryTime, userDetails.getUsername(),
 				userDetails.getPassword(), actualAlgorithm);
 		if (!equals(expectedTokenSignature, actualTokenSignature)) {
-			throw new InvalidCookieException("Cookie contained signature '" + actualTokenSignature + "' but expected '"
-					+ expectedTokenSignature + "'");
+			throw new InvalidCookieException(
+					"Cookie signature did not match (algorithm '" + actualAlgorithm.name() + "')");
 		}
 		return userDetails;
+	}
+
+	private RememberMeTokenAlgorithm getCookieAlgorithm(String name) {
+		try {
+			return RememberMeTokenAlgorithm.valueOf(name);
+		}
+		catch (IllegalArgumentException ex) {
+			throw new InvalidCookieException("Cookie algorithm was not valid");
+		}
 	}
 
 	private boolean isValidCookieTokensLength(String[] cookieTokens) {
 		return cookieTokens.length == 3 || cookieTokens.length == 4;
 	}
 
-	private long getTokenExpiryTime(String[] cookieTokens) {
+	private long getTokenExpiryTime(String expiryTime) {
 		try {
-			return Long.valueOf(cookieTokens[1]);
+			return Long.valueOf(expiryTime);
 		}
 		catch (NumberFormatException nfe) {
-			throw new InvalidCookieException(
-					"Cookie token[1] did not contain a valid number (contained '" + cookieTokens[1] + "')");
+			throw new InvalidCookieException("Cookie expiry time was not a number");
 		}
 	}
 
@@ -220,14 +230,15 @@ public class TokenBasedRememberMeServices extends AbstractRememberMeServices {
 		// TokenBasedRememberMeServices is
 		// unable to construct a valid token in this case.
 		if (!StringUtils.hasLength(username)) {
-			this.logger.debug("Unable to retrieve username");
+			this.logger.trace("Did not set remember-me cookie since username could not be retrieved");
 			return;
 		}
 		if (!StringUtils.hasLength(password)) {
 			UserDetails user = getUserDetailsService().loadUserByUsername(username);
 			password = user.getPassword();
 			if (!StringUtils.hasLength(password)) {
-				this.logger.debug("Unable to obtain password for user: " + username);
+				this.logger.trace(LogMessage.format(
+						"Did not set remember-me cookie since password could not be obtained for user '%s'", username));
 				return;
 			}
 		}
@@ -238,10 +249,8 @@ public class TokenBasedRememberMeServices extends AbstractRememberMeServices {
 		String signatureValue = makeTokenSignature(expiryTime, username, password, this.encodingAlgorithm);
 		setCookie(new String[] { username, Long.toString(expiryTime), this.encodingAlgorithm.name(), signatureValue },
 				tokenLifetime, request, response);
-		if (this.logger.isDebugEnabled()) {
-			this.logger
-				.debug("Added remember-me cookie for user '" + username + "', expiry: '" + new Date(expiryTime) + "'");
-		}
+		this.logger.debug(LogMessage.format("Added remember-me cookie for user '%s', expiry: '%s'", username,
+				new Date(expiryTime)));
 	}
 
 	/**

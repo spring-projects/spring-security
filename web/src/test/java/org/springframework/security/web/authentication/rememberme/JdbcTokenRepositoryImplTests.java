@@ -127,11 +127,11 @@ public class JdbcTokenRepositoryImplTests {
 	// SEC-1964
 	@Test
 	public void retrievingTokenWithNoSeriesReturnsNull() {
-		assertThat(this.repo.getTokenForSeries("missingSeries")).isNull();
+		assertThat(this.repo.getTokenForSeries("missingSeriesValue")).isNull();
 		ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
 		verify(this.logger).debug(captor.capture(), any(EmptyResultDataAccessException.class));
 		verifyNoMoreInteractions(this.logger);
-		assertThat(captor.getValue()).hasToString("Querying token for series 'missingSeries' returned no results.");
+		assertThat(captor.getValue()).hasToString("Failed to find token for series 'missingSeriesValue'");
 	}
 
 	@Test

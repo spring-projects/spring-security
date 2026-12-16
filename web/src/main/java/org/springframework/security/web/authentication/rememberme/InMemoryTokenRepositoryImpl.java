@@ -39,7 +39,8 @@ public class InMemoryTokenRepositoryImpl implements PersistentTokenRepository {
 	public synchronized void createNewToken(PersistentRememberMeToken token) {
 		PersistentRememberMeToken current = this.seriesTokens.get(token.getSeries());
 		if (current != null) {
-			throw new DataIntegrityViolationException("Series Id '" + token.getSeries() + "' already exists!");
+			throw new DataIntegrityViolationException(
+					"Failed to create token for series '" + token.getSeries() + "' since it already exists");
 		}
 		this.seriesTokens.put(token.getSeries(), token);
 	}
@@ -48,7 +49,8 @@ public class InMemoryTokenRepositoryImpl implements PersistentTokenRepository {
 	public synchronized void updateToken(String series, String tokenValue, Date lastUsed) {
 		PersistentRememberMeToken token = getTokenForSeries(series);
 		if (token == null) {
-			throw new IllegalArgumentException("Token for series '" + series + "' does not exist");
+			throw new IllegalArgumentException(
+					"Failed to update token for series '" + series + "' since it does not exist");
 		}
 		PersistentRememberMeToken newToken = new PersistentRememberMeToken(token.getUsername(), series, tokenValue,
 				new Date());

@@ -59,6 +59,14 @@ public class PersistentTokenBasedRememberMeServicesTests {
 	}
 
 	@Test
+	public void wrongNumberOfCookieTokensMessageDoesNotIncludeTokens() {
+		assertThatExceptionOfType(InvalidCookieException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(new String[] { "secretseries", "secrettoken", "x" },
+					new MockHttpServletRequest(), new MockHttpServletResponse()))
+			.withMessage("Cookie must contain two tokens, but contained 3");
+	}
+
+	@Test
 	public void loginIsRejectedWhenNoTokenMatchingSeriesIsFound() {
 		this.services = create(null);
 		assertThatExceptionOfType(RememberMeAuthenticationException.class)
