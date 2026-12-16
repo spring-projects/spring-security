@@ -314,6 +314,21 @@ public class AbstractRememberMeServicesTests {
 	}
 
 	@Test
+	public void loginSuccessWhenGetParameterThrowsThenDoesNotCallOnLoginSuccess() {
+		MockRememberMeServices services = new MockRememberMeServices(this.uds);
+		MockHttpServletRequest request = new MockHttpServletRequest() {
+			@Override
+			public String getParameter(String name) {
+				throw new IllegalStateException("Failed to parse request parameters");
+			}
+		};
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		Authentication auth = UsernamePasswordAuthenticationToken.unauthenticated("joe", "password");
+		services.loginSuccess(request, response, auth);
+		assertThat(services.loginSuccessCalled).isFalse();
+	}
+
+	@Test
 	public void setCookieUsesCorrectNamePathAndValue() {
 		MockHttpServletRequest request = new MockHttpServletRequest();
 		MockHttpServletResponse response = new MockHttpServletResponse();
