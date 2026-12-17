@@ -114,11 +114,11 @@ final class DefaultServiceAuthenticationDetails extends WebAuthenticationDetails
 		if (query == null) {
 			return null;
 		}
-		String result = artifactPattern.matcher(query).replaceFirst("");
+		String result = artifactPattern.matcher(query).replaceAll("");
 		if (result.isEmpty()) {
 			return null;
 		}
-		// strip off the trailing & only if the artifact was the first query param
+		// strip off the leading & only if the artifact was the first query param
 		return result.startsWith("&") ? result.substring(1) : result;
 	}
 
@@ -132,7 +132,7 @@ final class DefaultServiceAuthenticationDetails extends WebAuthenticationDetails
 	 */
 	static Pattern createArtifactPattern(String artifactParameterName) {
 		Assert.hasLength(artifactParameterName, "artifactParameterName is expected to have a length");
-		return Pattern.compile("&?" + Pattern.quote(artifactParameterName) + "=[^&]*");
+		return Pattern.compile("(?:^|&)" + Pattern.quote(artifactParameterName) + "(?:=[^&]*)?(?=&|$)");
 	}
 
 	/**

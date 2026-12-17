@@ -108,6 +108,53 @@ public class DefaultServiceAuthenticationDetailsTests {
 	}
 
 	@Test
+	public void getServiceUrlRepeatedTicketParams() throws Exception {
+		assertServiceUrlQuery("ticket=123&ticket=456", null);
+	}
+
+	@Test
+	public void getServiceUrlRepeatedTicketParamsAmongOthers() throws Exception {
+		assertServiceUrlQuery("ticket=123&other=value&ticket=456&last=this&ticket=789", "other=value&last=this");
+	}
+
+	@Test
+	public void getServiceUrlParamNameEndingWithTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("myticket=123", "myticket=123");
+		assertServiceUrlQuery("other=value&myticket=123&ticket=456", "other=value&myticket=123");
+	}
+
+	@Test
+	public void getServiceUrlParamNameStartingWithTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("ticketing=123&ticket=456", "ticketing=123");
+	}
+
+	@Test
+	public void getServiceUrlParamValueContainingTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("other=ticket=123&ticket=456", "other=ticket=123");
+		assertServiceUrlQuery("other=a&ticket=1", "other=a");
+		assertServiceUrlQuery("other=a&b=ticket=1", "other=a&b=ticket=1");
+	}
+
+	@Test
+	public void getServiceUrlTicketParamWithoutValue() throws Exception {
+		assertServiceUrlQuery("other=value&ticket", "other=value");
+		assertServiceUrlQuery("ticket=&other=value", "other=value");
+	}
+
+	@Test
+	public void getServiceUrlPreservesOrderAndEncodingOfOtherParams() throws Exception {
+		assertServiceUrlQuery("b=2&a=%20x&ticket=123&b=3&c=a%26b", "b=2&a=%20x&b=3&c=a%26b");
+	}
+
+	private void assertServiceUrlQuery(String queryString, String expectedQuery) throws Exception {
+		this.request.setQueryString(queryString);
+		this.details = new DefaultServiceAuthenticationDetails(this.casServiceUrl, this.request, this.artifactPattern);
+		String serviceUrl = this.details.getServiceUrl();
+		this.request.setQueryString(expectedQuery);
+		assertThat(serviceUrl).isEqualTo(UrlUtils.buildFullRequestUrl(this.request));
+	}
+
+	@Test
 	public void getServiceUrlDoesNotUseHostHeader() throws Exception {
 		this.casServiceUrl = "https://example.com/j_spring_security_cas";
 		this.request.setServerName("evil.com");
