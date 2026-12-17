@@ -17,6 +17,7 @@
 package org.springframework.security.config.http;
 
 import java.util.Collections;
+import java.util.UUID;
 
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
@@ -156,6 +158,17 @@ public class RememberMeConfigTests {
 		this.mvc.perform(post("/logout").cookie(cookie).with(csrf()))
 				.andExpect(cookie().maxAge(AbstractRememberMeServices.SPRING_SECURITY_REMEMBER_ME_COOKIE_KEY, 0));
 		// @formatter:on
+	}
+
+	@Test
+	public void rememberMeWhenNoKeyIsConfiguredThenGeneratesUuidKey() {
+		this.spring.configLocations(xml("DefaultConfig")).autowire();
+		AbstractRememberMeServices services = this.spring.getContext()
+			.getBeansOfType(AbstractRememberMeServices.class)
+			.values()
+			.iterator()
+			.next();
+		assertThatNoException().isThrownBy(() -> UUID.fromString(services.getKey()));
 	}
 
 	@Test

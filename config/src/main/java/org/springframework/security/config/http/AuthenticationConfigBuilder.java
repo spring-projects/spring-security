@@ -16,11 +16,11 @@
 
 package org.springframework.security.config.http;
 
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -759,8 +759,7 @@ final class AuthenticationConfigBuilder {
 	}
 
 	private String createKey() {
-		SecureRandom random = new SecureRandom();
-		return Long.toString(random.nextLong());
+		return UUID.randomUUID().toString();
 	}
 
 	void createExceptionTranslationFilter(BeanMetadataElement authenticationFilterSecurityContextHolderStrategyRef) {

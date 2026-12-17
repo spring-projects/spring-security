@@ -27,6 +27,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.Collectors;
 
@@ -111,6 +112,7 @@ import org.springframework.security.web.savedrequest.RequestCacheAwareFilter;
 import org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter;
 import org.springframework.security.web.session.DisableEncodeUrlFilter;
 import org.springframework.security.web.transport.HttpsRedirectFilter;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -122,6 +124,7 @@ import org.springframework.web.context.support.XmlWebApplicationContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willAnswer;
@@ -232,6 +235,14 @@ public class MiscHttpConfigTests {
 				.andExpect(status().isNotFound());
 		// @formatter:on
 		assertThat(getFilter(AnonymousAuthenticationFilter.class)).isNotNull();
+	}
+
+	@Test
+	public void anonymousWhenNoKeyIsConfiguredThenGeneratesUuidKey() {
+		this.spring.configLocations(xml("AnonymousEndpoints")).autowire();
+		AnonymousAuthenticationFilter filter = getFilter(AnonymousAuthenticationFilter.class);
+		String key = (String) ReflectionTestUtils.getField(filter, "key");
+		assertThatNoException().isThrownBy(() -> UUID.fromString(key));
 	}
 
 	@Test
