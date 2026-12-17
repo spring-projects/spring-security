@@ -177,7 +177,7 @@ public class CasAuthenticationToken extends AbstractAuthenticationToken implemen
 		StringBuilder sb = new StringBuilder();
 		sb.append(super.toString());
 		sb.append(" Assertion: ").append(this.assertion);
-		sb.append(" Credentials (Service/Proxy Ticket): ").append(this.credentials);
+		sb.append(" Credentials (Service/Proxy Ticket): [PROTECTED]");
 		return (sb.toString());
 	}
 

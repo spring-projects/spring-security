@@ -175,7 +175,7 @@ public class CasAuthenticationProvider implements AuthenticationProvider, Initia
 		Assert.state(this.serviceProperties.getService() != null,
 				"serviceProperties.getService() cannot be null unless Authentication.getDetails() implements ServiceAuthenticationDetails.");
 		serviceUrl = this.serviceProperties.getService();
-		logger.debug(LogMessage.format("serviceUrl = %s", serviceUrl));
+		logger.debug(LogMessage.format("Validating ticket against service URL %s", serviceUrl));
 		return serviceUrl;
 	}
 

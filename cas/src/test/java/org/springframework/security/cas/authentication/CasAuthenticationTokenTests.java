@@ -159,6 +159,15 @@ public class CasAuthenticationTokenTests {
 	}
 
 	@Test
+	public void toStringDoesNotIncludeCredentials() {
+		final Assertion assertion = new AssertionImpl("test");
+		CasAuthenticationToken token = new CasAuthenticationToken("key", makeUserDetails(), "ST-0-SecretTicket",
+				this.ROLES, makeUserDetails(), assertion);
+		assertThat(token.toString()).doesNotContain("ST-0-SecretTicket")
+			.contains("Credentials (Service/Proxy Ticket): [PROTECTED]");
+	}
+
+	@Test
 	public void toBuilderWhenApplyThenCopies() {
 		Assertion assertionOne = new AssertionImpl("test");
 		CasAuthenticationToken factorOne = new CasAuthenticationToken("key", "alice", "pass",
