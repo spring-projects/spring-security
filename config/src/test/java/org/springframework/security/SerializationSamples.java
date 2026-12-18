@@ -191,6 +191,7 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenExchangeCompositeAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenIntrospectionAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenRevocationAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenSingleUseRegistry;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.TestRegisteredClients;
 import org.springframework.security.oauth2.server.authorization.oidc.OidcClientRegistration;
@@ -626,6 +627,8 @@ final class SerializationSamples {
 		});
 		generatorByClassName.put(OAuth2TokenIntrospection.class,
 				(r) -> OAuth2TokenIntrospection.builder().active(true).clientId("clientId").build());
+		generatorByClassName.put(OAuth2TokenSingleUseRegistry.CacheValue.class,
+				(r) -> new OAuth2TokenSingleUseRegistry.CacheValue(Instant.now().plusSeconds(300)));
 		generatorByClassName.put(OAuth2AccessTokenAuthenticationToken.class, (r) -> {
 			OAuth2AccessTokenAuthenticationToken authenticationToken = new OAuth2AccessTokenAuthenticationToken(
 					registeredClient, principal, authorization.getAccessToken().getToken());

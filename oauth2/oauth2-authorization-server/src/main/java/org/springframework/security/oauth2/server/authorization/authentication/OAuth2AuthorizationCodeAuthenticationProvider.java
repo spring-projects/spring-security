@@ -97,6 +97,8 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 
 	private final OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator;
 
+	private OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry();
+
 	private @Nullable SessionRegistry sessionRegistry;
 
 	/**
@@ -172,19 +174,10 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 
 		if (!authorizationCode.isActive()) {
 			if (authorizationCode.isInvalidated()) {
-				OAuth2Authorization.Token<? extends OAuth2Token> token = (authorization.getRefreshToken() != null)
-						? authorization.getRefreshToken() : authorization.getAccessToken();
-				if (token != null) {
-					// Invalidate the access (and refresh) token as the client is
-					// attempting to use the authorization code more than once
-					authorization = OAuth2Authorization.from(authorization).invalidate(token.getToken()).build();
-					this.authorizationService.save(authorization);
-					if (this.logger.isWarnEnabled()) {
-						this.logger.warn(LogMessage.format(
-								"Invalidated authorization token(s) previously issued to registered client '%s'",
-								registeredClient.getId()));
-					}
-				}
+				// Invalidate the access (and refresh) token as the client is attempting
+				// to
+				// use the authorization code more than once
+				invalidateIssuedTokens(authorization);
 			}
 			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
 		}
@@ -194,6 +187,26 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 
 		if (this.logger.isTraceEnabled()) {
 			this.logger.trace("Validated token request parameters");
+		}
+
+		// The code MUST NOT be used more than once.
+		// Atomically claim the code to prevent concurrent requests from also claiming the
+		// code and be issued tokens.
+		if (!this.tokenSingleUseRegistry.claim(authorizationCode.getToken(), null)) {
+			// Record the replay, then check whether the code has already been
+			// invalidated. If so, revoke the tokens issued to the request that claimed
+			// the code.
+			this.tokenSingleUseRegistry.replayed(authorizationCode.getToken(), null);
+			OAuth2Authorization currentAuthorization = this.authorizationService
+				.findByToken(authorizationCode.getToken().getTokenValue(), AUTHORIZATION_CODE_TOKEN_TYPE);
+			if (currentAuthorization != null) {
+				OAuth2Authorization.Token<OAuth2AuthorizationCode> currentCode = currentAuthorization
+					.getToken(OAuth2AuthorizationCode.class);
+				if (currentCode != null && currentCode.isInvalidated()) {
+					invalidateIssuedTokens(currentAuthorization);
+				}
+			}
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
 		}
 
 		Authentication principal = authorization.getAttribute(Principal.class.getName());
@@ -212,6 +225,86 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 		if (dPoPProof != null) {
 			tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
 		}
+
+		try {
+			authorization = generateTokensThenSave(authorization, tokenContextBuilder);
+		}
+		catch (Exception ex) {
+			// The code was not invalidated, release the claim so it can be used again
+			this.tokenSingleUseRegistry.release(authorizationCode.getToken());
+			throw ex;
+		}
+
+		if (this.tokenSingleUseRegistry.isReplayed(authorizationCode.getToken())) {
+			// The code was used concurrently. Revoke the tokens that were just issued.
+			invalidateIssuedTokens(authorization);
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+		}
+
+		Assert.notNull(authorization.getAccessToken(), "accessToken cannot be null");
+		OAuth2AccessToken accessToken = authorization.getAccessToken().getToken();
+		OAuth2RefreshToken refreshToken = null;
+		if (authorization.getRefreshToken() != null) {
+			refreshToken = authorization.getRefreshToken().getToken();
+		}
+		OidcIdToken idToken = null;
+		OAuth2Authorization.Token<OidcIdToken> idTokenToken = authorization.getToken(OidcIdToken.class);
+		if (idTokenToken != null) {
+			idToken = idTokenToken.getToken();
+		}
+
+		Map<String, Object> additionalParameters = Collections.emptyMap();
+		if (idToken != null) {
+			additionalParameters = new HashMap<>();
+			additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
+		}
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Authenticated token request");
+		}
+
+		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken,
+				additionalParameters);
+	}
+
+	@Override
+	public boolean supports(Class<?> authentication) {
+		return OAuth2AuthorizationCodeAuthenticationToken.class.isAssignableFrom(authentication);
+	}
+
+	/**
+	 * Sets the {@link OAuth2TokenSingleUseRegistry} used to enforce that an authorization
+	 * code is used only once, including when it is used concurrently. The default
+	 * registry is backed by an in-memory cache, which only works in a single-node setup.
+	 * In clustered environments, provide an {@link OAuth2TokenSingleUseRegistry} backed
+	 * by a distributed cache.
+	 * @param tokenSingleUseRegistry the {@link OAuth2TokenSingleUseRegistry}
+	 * @since 7.0.9
+	 */
+	public void setTokenSingleUseRegistry(OAuth2TokenSingleUseRegistry tokenSingleUseRegistry) {
+		Assert.notNull(tokenSingleUseRegistry, "tokenSingleUseRegistry cannot be null");
+		this.tokenSingleUseRegistry = tokenSingleUseRegistry;
+	}
+
+	/**
+	 * Sets the {@link SessionRegistry} used to track OpenID Connect sessions.
+	 * @param sessionRegistry the {@link SessionRegistry} used to track OpenID Connect
+	 * sessions
+	 */
+	public void setSessionRegistry(SessionRegistry sessionRegistry) {
+		Assert.notNull(sessionRegistry, "sessionRegistry cannot be null");
+		this.sessionRegistry = sessionRegistry;
+	}
+
+	private OAuth2Authorization generateTokensThenSave(OAuth2Authorization authorization,
+			DefaultOAuth2TokenContext.Builder tokenContextBuilder) {
+		OAuth2Authorization.Token<OAuth2AuthorizationCode> authorizationCode = authorization
+			.getToken(OAuth2AuthorizationCode.class);
+		Assert.notNull(authorizationCode, "authorizationCode cannot be null");
+
+		OAuth2AuthorizationRequest authorizationRequest = authorization
+			.getAttribute(OAuth2AuthorizationRequest.class.getName());
+		Assert.notNull(authorizationRequest, "authorizationRequest cannot be null");
 
 		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization);
 
@@ -232,13 +325,13 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 				generatedAccessToken, tokenContext);
 
 		// ----- Refresh token -----
-		OAuth2RefreshToken refreshToken = null;
-		// Do not issue refresh token to public client
-		if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
+		if (tokenContext.getRegisteredClient()
+			.getAuthorizationGrantTypes()
+			.contains(AuthorizationGrantType.REFRESH_TOKEN)) {
 			tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.REFRESH_TOKEN).build();
 			OAuth2Token generatedRefreshToken = this.tokenGenerator.generate(tokenContext);
 			if (generatedRefreshToken != null) {
-				if (!(generatedRefreshToken instanceof OAuth2RefreshToken)) {
+				if (!(generatedRefreshToken instanceof OAuth2RefreshToken refreshToken)) {
 					OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
 							"The token generator failed to generate a valid refresh token.", ERROR_URI);
 					throw new OAuth2AuthenticationException(error);
@@ -248,14 +341,14 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 					this.logger.trace("Generated refresh token");
 				}
 
-				refreshToken = (OAuth2RefreshToken) generatedRefreshToken;
 				authorizationBuilder.refreshToken(refreshToken);
 			}
 		}
 
 		// ----- ID token -----
-		OidcIdToken idToken;
 		if (authorizationRequest.getScopes().contains(OidcScopes.OPENID)) {
+			Authentication principal = tokenContext.getPrincipal();
+			Assert.notNull(principal, "principal cannot be null");
 			SessionInformation sessionInformation = getSessionInformation(principal);
 			if (sessionInformation != null) {
 				try {
@@ -287,13 +380,10 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 				this.logger.trace("Generated id token");
 			}
 
-			idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
+			OidcIdToken idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
 					generatedIdToken.getExpiresAt(), ((Jwt) generatedIdToken).getClaims());
 			authorizationBuilder.token(idToken,
 					(metadata) -> metadata.put(OAuth2Authorization.Token.CLAIMS_METADATA_NAME, idToken.getClaims()));
-		}
-		else {
-			idToken = null;
 		}
 
 		// Invalidate the authorization code as it can only be used once
@@ -307,33 +397,21 @@ public final class OAuth2AuthorizationCodeAuthenticationProvider implements Auth
 			this.logger.trace("Saved authorization");
 		}
 
-		Map<String, Object> additionalParameters = Collections.emptyMap();
-		if (idToken != null) {
-			additionalParameters = new HashMap<>();
-			additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
-		}
-
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated token request");
-		}
-
-		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken,
-				additionalParameters);
+		return authorization;
 	}
 
-	@Override
-	public boolean supports(Class<?> authentication) {
-		return OAuth2AuthorizationCodeAuthenticationToken.class.isAssignableFrom(authentication);
-	}
-
-	/**
-	 * Sets the {@link SessionRegistry} used to track OpenID Connect sessions.
-	 * @param sessionRegistry the {@link SessionRegistry} used to track OpenID Connect
-	 * sessions
-	 */
-	public void setSessionRegistry(SessionRegistry sessionRegistry) {
-		Assert.notNull(sessionRegistry, "sessionRegistry cannot be null");
-		this.sessionRegistry = sessionRegistry;
+	private void invalidateIssuedTokens(OAuth2Authorization authorization) {
+		OAuth2Authorization.Token<? extends OAuth2Token> token = (authorization.getRefreshToken() != null)
+				? authorization.getRefreshToken() : authorization.getAccessToken();
+		if (token != null) {
+			authorization = OAuth2Authorization.from(authorization).invalidate(token.getToken()).build();
+			this.authorizationService.save(authorization);
+			if (this.logger.isWarnEnabled()) {
+				this.logger.warn(LogMessage.format(
+						"Invalidated authorization token(s) previously issued to registered client '%s'",
+						authorization.getRegisteredClientId()));
+			}
+		}
 	}
 
 	private @Nullable SessionInformation getSessionInformation(Authentication principal) {
