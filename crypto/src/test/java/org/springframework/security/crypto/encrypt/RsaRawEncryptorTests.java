@@ -5,15 +5,20 @@
 
 package org.springframework.security.crypto.encrypt;
 
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * @author Dave Syer
  *
  */
+@SuppressWarnings("deprecation")
 public class RsaRawEncryptorTests {
 
 	private RsaRawEncryptor encryptor = new RsaRawEncryptor();
@@ -139,5 +144,39 @@ public class RsaRawEncryptorTests {
 	private static final String SHORT_STRING = "Bacon ipsum dolor sit amet tail pork loin pork chop filet mignon flank fatback tenderloin boudin shankle corned beef t-bone short ribs. Meatball capicola ball tip short loin beef ribs shoulder, kielbasa pork chop meatloaf biltong porchetta bresaola t-bone spare ribs. Andouille t-bone sausage ground round frankfurter venison. Ground round meatball chicken ribeye doner tongue porchetta.";
 
 	private static String LONG_STRING;
+
+	@Test
+	public void roundTripEveryAlgorithm() {
+		for (RsaAlgorithm algorithm : RsaAlgorithm.values()) {
+			RsaRawEncryptor encryptor = new RsaRawEncryptor(algorithm);
+			assertThat(encryptor.decrypt(encryptor.encrypt("encryptor"))).as(algorithm.name()).isEqualTo("encryptor");
+			assertThat(encryptor.decrypt(encryptor.encrypt(LONG_STRING))).as(algorithm.name()).isEqualTo(LONG_STRING);
+		}
+	}
+
+	@Test
+	public void roundTripRsaOaep256With4096Key() throws Exception {
+		KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+		generator.initialize(4096);
+		RsaRawEncryptor encryptor = new RsaRawEncryptor(generator.generateKeyPair(), RsaAlgorithm.RSA_OAEP_256);
+		assertThat(encryptor.decrypt(encryptor.encrypt(LONG_STRING))).isEqualTo(LONG_STRING);
+	}
+
+	@Test
+	public void defaultAlgorithmIsPkcs1V15() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaRawEncryptor defaults = new RsaRawEncryptor(keyPair);
+		RsaRawEncryptor explicit = new RsaRawEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		assertThat(explicit.decrypt(defaults.encrypt(LONG_STRING))).isEqualTo(LONG_STRING);
+	}
+
+	@Test
+	public void differentAlgorithmsCannotDecryptEachOther() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaRawEncryptor oaep = new RsaRawEncryptor(keyPair, RsaAlgorithm.RSA_OAEP_256);
+		RsaRawEncryptor pkcs1 = new RsaRawEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		String ciphertext = oaep.encrypt("encryptor");
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> pkcs1.decrypt(ciphertext));
+	}
 
 }

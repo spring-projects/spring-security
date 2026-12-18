@@ -5,6 +5,7 @@
 
 package org.springframework.security.crypto.encrypt;
 
+import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.interfaces.RSAPublicKey;
 
@@ -14,11 +15,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.assertions.CryptoAssertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * @author Dave Syer
  *
  */
+@SuppressWarnings("deprecation")
 public class RsaSecretEncryptorTests {
 
 	private RsaSecretEncryptor encryptor = new RsaSecretEncryptor();
@@ -110,5 +113,33 @@ public class RsaSecretEncryptorTests {
 	private static final String SHORT_STRING = "Bacon ipsum dolor sit amet tail pork loin pork chop filet mignon flank fatback tenderloin boudin shankle corned beef t-bone short ribs. Meatball capicola ball tip short loin beef ribs shoulder, kielbasa pork chop meatloaf biltong porchetta bresaola t-bone spare ribs. Andouille t-bone sausage ground round frankfurter venison. Ground round meatball chicken ribeye doner tongue porchetta.";
 
 	private static String LONG_STRING;
+
+	@Test
+	public void roundTripEveryAlgorithmAndAesMode() {
+		for (RsaAlgorithm algorithm : RsaAlgorithm.values()) {
+			for (boolean gcm : new boolean[] { false, true }) {
+				RsaSecretEncryptor encryptor = new RsaSecretEncryptor(algorithm, gcm);
+				assertThat(encryptor.decrypt(encryptor.encrypt("encryptor"))).as(algorithm + " gcm=" + gcm)
+					.isEqualTo("encryptor");
+			}
+		}
+	}
+
+	@Test
+	public void defaultAlgorithmIsPkcs1V15() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaSecretEncryptor defaults = new RsaSecretEncryptor(keyPair);
+		RsaSecretEncryptor explicit = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		assertThat(explicit.decrypt(defaults.encrypt("encryptor"))).isEqualTo("encryptor");
+	}
+
+	@Test
+	public void differentAlgorithmsCannotDecryptEachOther() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaSecretEncryptor oaep = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA_OAEP_256);
+		RsaSecretEncryptor pkcs1 = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		String ciphertext = oaep.encrypt("encryptor");
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> pkcs1.decrypt(ciphertext));
+	}
 
 }

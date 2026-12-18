@@ -2,7 +2,7 @@
 = Spring Security Crypto Module
 
 [[spring-security-crypto-introduction]]
-The Spring Security Crypto module provides support for symmetric encryption, key generation, and password encoding.
+The Spring Security Crypto module provides support for symmetric and RSA encryption, key generation, and password encoding.
 The code is distributed as part of the core module but has no dependencies on any other Spring Security (or Spring) code.
 
 
@@ -58,6 +58,58 @@ You can hex-encode the result for easy storage on the filesystem or in the datab
 
 NOTE: Queryable text encryption (encrypting such that the same plaintext always produces the same ciphertext) is no longer recommended, as it relies on a fixed initialization vector and does not provide adequate security.
 Instead, look to your data store for a mechanism to query encrypted data.
+
+[[spring-security-crypto-encryption-rsa]]
+=== RSA Encryptors
+javadoc:org.springframework.security.crypto.encrypt.RsaSecretEncryptor[] and javadoc:org.springframework.security.crypto.encrypt.RsaRawEncryptor[] encrypt data with an RSA public key so that only the holder of the private key can read it.
+Use them when the party that encrypts and the party that decrypts are different, for example, when a build or deployment step encrypts a secret that a running application later decrypts.
+
+NOTE: Spring Security is an authentication and authorization framework, not a general-purpose cryptography library.
+These classes exist to support Spring Security's own needs and the applications that build on it.
+Keep them for protecting small values, such as secrets in configuration.
+For data that must be exchanged as tokens, use JWE, for example through https://connect2id.com/products/nimbus-jose-jwt[Nimbus JOSE + JWT], which Spring Security's JOSE support builds on.
+For anything else, use a library designed for general encryption.
+
+The javadoc:org.springframework.security.crypto.encrypt.RsaAlgorithm[] argument selects the padding scheme.
+Its constants use the names from https://www.rfc-editor.org/rfc/rfc7518#section-4.1[RFC 7518]:
+
+[cols="1,2,2"]
+|===
+| Constant | Scheme | Use
+
+| `RSA_OAEP_256`
+| OAEP with SHA-256 and MGF1-SHA-256
+| Recommended for new data
+
+| `RSA_OAEP`
+| OAEP with SHA-1 and MGF1-SHA-1
+| Interoperating with systems that cannot use SHA-256
+
+| `RSA1_5`
+| PKCS #1 v1.5
+| Reading and writing data that must stay compatible with existing PKCS #1 v1.5 ciphertext
+|===
+
+Each constant except `DEFAULT` maps to a fully specified JCE transformation, so the padding does not depend on the security provider that is installed.
+`RSA_OAEP_256` also requires a key of at least 2048 bits, as RFC 7518 does, and the encryptors reject smaller keys when you construct them.
+
+When you do not specify an algorithm, the encryptors use `RSA1_5`, as earlier releases did, because ciphertext produced with one padding scheme cannot be decrypted with another.
+PKCS #1 v1.5 encryption is open to chosen-ciphertext attacks such as Bleichenbacher's, and https://csrc.nist.gov/pubs/sp/800/131/a/r2/final[NIST no longer allows it].
+Pass `RSA_OAEP_256` for data that you have not yet encrypted.
+`RsaAlgorithm.DEFAULT` and `RsaAlgorithm.OAEP` are deprecated in favor of the explicit names (`RSA1_5` and `RSA_OAEP`).
+
+`RsaSecretEncryptor` encrypts each message with a random AES key and then encrypts that key with RSA.
+Its `gcm` argument selects the AES mode.
+It defaults to `false`, which uses AES-CBC without authentication.
+Pass `true` for new data to use authenticated AES-GCM.
+
+[CAUTION]
+====
+Do not expose decryption to untrusted callers.
+An endpoint that decrypts submitted ciphertext, and lets the caller tell whether decryption succeeded, lets an attacker recover plaintext.
+This is practical against PKCS #1 v1.5 padding and is the reason to prefer OAEP.
+Authenticate and authorize any such endpoint like you would any other operation on a secret.
+====
 
 [[spring-security-crypto-keygenerators]]
 == Key Generators

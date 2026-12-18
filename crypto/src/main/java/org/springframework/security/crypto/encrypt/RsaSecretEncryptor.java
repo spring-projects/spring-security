@@ -12,6 +12,7 @@ import java.nio.charset.Charset;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.interfaces.RSAKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Base64;
 
@@ -31,6 +32,23 @@ import org.springframework.security.crypto.keygen.KeyGenerators;
  * data encrypted by one instance cannot be decrypted after the application restarts or by
  * another instance. To encrypt data that must outlive the process, supply a key pair.
  *
+ * <p>
+ * Each message is encrypted with a random AES key, and that key is encrypted with the RSA
+ * key using the given {@link RsaAlgorithm}. When no algorithm is given, PKCS #1 v1.5
+ * padding ({@link RsaAlgorithm#RSA1_5}) is used for compatibility with existing
+ * ciphertext. For new data, pass {@link RsaAlgorithm#RSA_OAEP_256}.
+ *
+ * <p>
+ * The {@code gcm} flag selects the AES mode. When it is {@code false}, which is the
+ * default, AES-CBC without authentication is used, as in {@link Encryptors#standard}.
+ * When it is {@code true}, AES-GCM is used, as in {@link Encryptors#stronger}. For new
+ * data, pass {@code true}. Data encrypted in one mode cannot be decrypted in the other.
+ *
+ * <p>
+ * Do not expose decryption to untrusted callers, for example by decrypting submitted
+ * ciphertext and reporting whether it succeeded. That lets an attacker recover plaintext,
+ * which is especially practical with PKCS #1 v1.5 padding.
+ *
  * @author Dave Syer
  * @since 6.3
  */
@@ -43,7 +61,7 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 
 	private final String salt;
 
-	private RsaAlgorithm algorithm = RsaAlgorithm.DEFAULT;
+	private RsaAlgorithm algorithm = RsaAlgorithm.RSA1_5;
 
 	private final Charset charset;
 
@@ -120,7 +138,7 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 	}
 
 	public RsaSecretEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey) {
-		this(encoding, publicKey, privateKey, RsaAlgorithm.DEFAULT);
+		this(encoding, publicKey, privateKey, RsaAlgorithm.RSA1_5);
 	}
 
 	public RsaSecretEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey,
@@ -135,6 +153,9 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		this.privateKey = privateKey;
 		this.defaultCharset = Charset.forName(DEFAULT_ENCODING);
 		this.algorithm = algorithm;
+		if (publicKey instanceof RSAKey rsaKey) {
+			algorithm.validate(rsaKey);
+		}
 		this.salt = isHex(salt) ? salt : new String(Hex.encode(salt.getBytes(this.defaultCharset)));
 		this.gcm = gcm;
 	}
@@ -176,8 +197,8 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		BytesEncryptor aes = gcm ? Encryptors.stronger(new String(Hex.encode(random)), salt)
 				: Encryptors.standard(new String(Hex.encode(random)), salt);
 		try {
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
-			cipher.init(Cipher.ENCRYPT_MODE, key);
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
+			cipher.init(Cipher.ENCRYPT_MODE, key, alg.getParameters());
 			byte[] secret = cipher.doFinal(random);
 			ByteArrayOutputStream result = new ByteArrayOutputStream(text.length + 20);
 			writeInt(result, secret.length);
@@ -213,8 +234,8 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 			int length = readInt(input);
 			byte[] random = new byte[length];
 			input.read(random);
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
-			cipher.init(Cipher.DECRYPT_MODE, key);
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
+			cipher.init(Cipher.DECRYPT_MODE, key, alg.getParameters());
 			String secret = new String(Hex.encode(cipher.doFinal(random)));
 			byte[] buffer = new byte[text.length - random.length - 2];
 			input.read(buffer);
