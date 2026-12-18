@@ -115,6 +115,7 @@ public final class OAuth2AuthorizationServerMetadataEndpointFilter extends OnceP
 			.tokenIntrospectionEndpointAuthenticationMethods(clientAuthenticationMethods())
 			.codeChallengeMethod("S256")
 			.tlsClientCertificateBoundAccessTokens(true)
+			.authorizationResponseIssParameterSupported(true)
 			.dPoPSigningAlgorithms(dPoPSigningAlgorithms());
 
 		this.authorizationServerMetadataCustomizer.accept(authorizationServerMetadata);

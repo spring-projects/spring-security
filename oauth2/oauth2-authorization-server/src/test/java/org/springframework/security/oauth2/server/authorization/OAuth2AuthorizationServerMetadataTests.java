@@ -66,6 +66,7 @@ public class OAuth2AuthorizationServerMetadataTests {
 			.tokenIntrospectionEndpointAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC.getValue())
 			.codeChallengeMethod("S256")
 			.tlsClientCertificateBoundAccessTokens(true)
+			.authorizationResponseIssParameterSupported(true)
 			.dPoPSigningAlgorithm(JwsAlgorithms.RS256)
 			.dPoPSigningAlgorithm(JwsAlgorithms.ES256)
 			.claim("a-claim", "a-value")
@@ -94,6 +95,7 @@ public class OAuth2AuthorizationServerMetadataTests {
 			.containsExactly(ClientAuthenticationMethod.CLIENT_SECRET_BASIC.getValue());
 		assertThat(authorizationServerMetadata.getCodeChallengeMethods()).containsExactly("S256");
 		assertThat(authorizationServerMetadata.isTlsClientCertificateBoundAccessTokens()).isTrue();
+		assertThat(authorizationServerMetadata.isAuthorizationResponseIssParameterSupported()).isTrue();
 		assertThat(authorizationServerMetadata.getDPoPSigningAlgorithms()).containsExactly(JwsAlgorithms.RS256,
 				JwsAlgorithms.ES256);
 		assertThat(authorizationServerMetadata.getClaimAsString("a-claim")).isEqualTo("a-value");
