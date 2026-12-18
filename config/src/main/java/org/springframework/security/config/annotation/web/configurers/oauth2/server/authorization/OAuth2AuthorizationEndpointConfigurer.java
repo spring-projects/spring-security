@@ -41,12 +41,12 @@ import org.springframework.security.oauth2.server.authorization.settings.Authori
 import org.springframework.security.oauth2.server.authorization.web.OAuth2AuthorizationEndpointFilter;
 import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2AuthorizationCodeRequestAuthenticationConverter;
 import org.springframework.security.oauth2.server.authorization.web.authentication.OAuth2AuthorizationConsentAuthenticationConverter;
+import org.springframework.security.web.access.ExceptionTranslationFilter;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.AuthenticationConverter;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.DelegatingAuthenticationConverter;
-import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -317,8 +317,12 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 				registeredClientRepository);
 		authorizationCodeRequestPreValidationFilter
 			.setAuthenticationValidator(getAuthorizationCodeRequestAuthenticationValidator());
+		// Applied after the authentication filters (for example, remember-me), so the
+		// pre-validated request captures the final principal, and before
+		// ExceptionTranslationFilter, so an invalid request is answered with an error
+		// rather than a redirect to the login page
 		httpSecurity.addFilterBefore(postProcess(authorizationCodeRequestPreValidationFilter),
-				AbstractPreAuthenticatedProcessingFilter.class);
+				ExceptionTranslationFilter.class);
 	}
 
 	@Override
