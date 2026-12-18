@@ -84,6 +84,8 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 
 	private final OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator;
 
+	private OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry();
+
 	/**
 	 * Constructs an {@code OAuth2RefreshTokenAuthenticationProvider} using the provided
 	 * parameters.
@@ -164,26 +166,74 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		// Verify the DPoP Proof (if available)
 		Jwt dPoPProof = DPoPProofVerifier.verifyIfAvailable(refreshTokenAuthentication);
 
-		if (dPoPProof != null
-				&& clientPrincipal.getClientAuthenticationMethod().equals(ClientAuthenticationMethod.NONE)) {
-			// For public clients, verify the DPoP Proof public key is same as (current)
-			// access token public key binding
-			Map<String, Object> accessTokenClaims = authorization.getAccessToken().getClaims();
-			verifyDPoPProofPublicKey(dPoPProof, () -> accessTokenClaims);
+		if (clientPrincipal.getClientAuthenticationMethod().equals(ClientAuthenticationMethod.NONE)) {
+			OAuth2Authorization.Token<OAuth2AccessToken> accessToken = authorization.getAccessToken();
+			Assert.notNull(accessToken, "accessToken cannot be null");
+			Map<String, Object> accessTokenClaims = (accessToken.getClaims() != null) ? accessToken.getClaims()
+					: Collections.emptyMap();
+			ClaimAccessor accessTokenClaimAccessor = () -> accessTokenClaims;
+			if (dPoPProof != null) {
+				// For public clients, verify the DPoP Proof public key is same as
+				// (current) access token public key binding
+				verifyDPoPProofPublicKey(dPoPProof, accessTokenClaimAccessor);
+			}
+			else if (isDPoPBound(accessTokenClaimAccessor)) {
+				// As per https://datatracker.ietf.org/doc/html/rfc9449#section-5
+				// A public client's refresh token bound to a DPoP Proof public key MUST
+				// be
+				// presented with a DPoP Proof for the same key
+				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.INVALID_DPOP_PROOF, "DPoP proof is missing.",
+						null);
+				throw new OAuth2AuthenticationException(error);
+			}
 		}
 
 		if (this.logger.isTraceEnabled()) {
 			this.logger.trace("Validated token request parameters");
 		}
 
+		// The refresh token MUST NOT be processed more than once at any time, including
+		// when it is used concurrently.
+		// Atomically claim the refresh token to prevent concurrent requests from also
+		// claiming the refresh token and be issued tokens.
+		if (!this.tokenSingleUseRegistry.claim(refreshToken.getToken(), null)) {
+			this.tokenSingleUseRegistry.replayed(refreshToken.getToken(), null);
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+		}
+
+		// If refresh token rotation is enabled, the authorization may be stale, as a
+		// concurrent request could have processed
+		// the refresh token (and released its claim) after the authorization was
+		// retrieved but before the refresh token was claimed. Re-retrieve the
+		// authorization now that the claim is held, so that the refresh token is
+		// validated against its latest state.
+		if (!registeredClient.getTokenSettings().isReuseRefreshTokens()) {
+			OAuth2Authorization latestAuthorization = this.authorizationService
+				.findByToken(refreshTokenAuthentication.getRefreshToken(), OAuth2TokenType.REFRESH_TOKEN);
+			if (latestAuthorization == null || latestAuthorization.getRefreshToken() == null
+					|| !latestAuthorization.getRefreshToken().isActive()) {
+				this.tokenSingleUseRegistry.release(refreshToken.getToken());
+				if (this.logger.isDebugEnabled()) {
+					this.logger.debug(LogMessage.format(
+							"Invalid request: refresh_token is no longer active" + " for registered client '%s'",
+							registeredClient.getId()));
+				}
+				throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+			}
+			authorization = latestAuthorization;
+		}
+
 		if (scopes.isEmpty()) {
 			scopes = authorizedScopes;
 		}
 
+		Authentication principal = authorization.getAttribute(Principal.class.getName());
+		Assert.notNull(principal, "principal cannot be null");
+
 		// @formatter:off
 		DefaultOAuth2TokenContext.Builder tokenContextBuilder = DefaultOAuth2TokenContext.builder()
 				.registeredClient(registeredClient)
-				.principal(authorization.getAttribute(Principal.class.getName()))
+				.principal(principal)
 				.authorizationServerContext(AuthorizationServerContextHolder.getContext())
 				.authorization(authorization)
 				.authorizedScopes(scopes)
@@ -193,6 +243,79 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		if (dPoPProof != null) {
 			tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
 		}
+
+		try {
+			authorization = generateTokensThenSave(authorization, tokenContextBuilder);
+		}
+		catch (Exception ex) {
+			// The refresh token was not processed, release the claim so it can be used
+			// again
+			this.tokenSingleUseRegistry.release(refreshToken.getToken());
+			throw ex;
+		}
+
+		Assert.notNull(authorization.getRefreshToken(), "refreshToken cannot be null");
+		OAuth2RefreshToken currentRefreshToken = authorization.getRefreshToken().getToken();
+
+		if (this.tokenSingleUseRegistry.isReplayed(refreshToken.getToken())) {
+			// The refresh token was used concurrently. Revoke the tokens that were just
+			// issued.
+			authorization = OAuth2Authorization.from(authorization).invalidate(currentRefreshToken).build();
+			this.authorizationService.save(authorization);
+			if (this.logger.isWarnEnabled()) {
+				this.logger.warn(LogMessage.format(
+						"Invalidated authorization token(s) previously issued to registered client '%s'",
+						authorization.getRegisteredClientId()));
+			}
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+		}
+
+		// Release the claim so it can be used again
+		this.tokenSingleUseRegistry.release(refreshToken.getToken());
+
+		Assert.notNull(authorization.getAccessToken(), "accessToken cannot be null");
+		OAuth2AccessToken accessToken = authorization.getAccessToken().getToken();
+		OidcIdToken idToken = null;
+		OAuth2Authorization.Token<OidcIdToken> idTokenToken = authorization.getToken(OidcIdToken.class);
+		if (idTokenToken != null) {
+			idToken = idTokenToken.getToken();
+		}
+
+		Map<String, Object> additionalParameters = Collections.emptyMap();
+		if (idToken != null) {
+			additionalParameters = new HashMap<>();
+			additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
+		}
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Authenticated token request");
+		}
+
+		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken,
+				currentRefreshToken, additionalParameters);
+	}
+
+	@Override
+	public boolean supports(Class<?> authentication) {
+		return OAuth2RefreshTokenAuthenticationToken.class.isAssignableFrom(authentication);
+	}
+
+	/**
+	 * Sets the {@link OAuth2TokenSingleUseRegistry} used to enforce that a refresh token
+	 * is processed once at any time, including when it is used concurrently. The default
+	 * registry is backed by an in-memory cache, which only works in a single-node setup.
+	 * In clustered environments, provide an {@link OAuth2TokenSingleUseRegistry} backed
+	 * by a distributed cache.
+	 * @param tokenSingleUseRegistry the {@link OAuth2TokenSingleUseRegistry}
+	 * @since 7.0.9
+	 */
+	public void setTokenSingleUseRegistry(OAuth2TokenSingleUseRegistry tokenSingleUseRegistry) {
+		Assert.notNull(tokenSingleUseRegistry, "tokenSingleUseRegistry cannot be null");
+		this.tokenSingleUseRegistry = tokenSingleUseRegistry;
+	}
+
+	private OAuth2Authorization generateTokensThenSave(OAuth2Authorization authorization,
+			DefaultOAuth2TokenContext.Builder tokenContextBuilder) {
 
 		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization);
 
@@ -213,8 +336,7 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 				generatedAccessToken, tokenContext);
 
 		// ----- Refresh token -----
-		OAuth2RefreshToken currentRefreshToken = refreshToken.getToken();
-		if (!registeredClient.getTokenSettings().isReuseRefreshTokens()) {
+		if (!tokenContext.getRegisteredClient().getTokenSettings().isReuseRefreshTokens()) {
 			// @formatter:off
 			tokenContext = tokenContextBuilder
 					.tokenType(OAuth2TokenType.REFRESH_TOKEN)
@@ -222,7 +344,7 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 					.build();
 			// @formatter:on
 			OAuth2Token generatedRefreshToken = this.tokenGenerator.generate(tokenContext);
-			if (!(generatedRefreshToken instanceof OAuth2RefreshToken)) {
+			if (!(generatedRefreshToken instanceof OAuth2RefreshToken refreshToken)) {
 				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
 						"The token generator failed to generate the refresh token.", ERROR_URI);
 				throw new OAuth2AuthenticationException(error);
@@ -232,13 +354,11 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 				this.logger.trace("Generated refresh token");
 			}
 
-			currentRefreshToken = (OAuth2RefreshToken) generatedRefreshToken;
-			authorizationBuilder.refreshToken(currentRefreshToken);
+			authorizationBuilder.refreshToken(refreshToken);
 		}
 
 		// ----- ID token -----
-		OidcIdToken idToken;
-		if (authorizedScopes.contains(OidcScopes.OPENID)) {
+		if (tokenContext.getAuthorizedScopes().contains(OidcScopes.OPENID)) {
 			// @formatter:off
 			tokenContext = tokenContextBuilder
 					.tokenType(ID_TOKEN_TOKEN_TYPE)
@@ -256,13 +376,10 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 				this.logger.trace("Generated id token");
 			}
 
-			idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
+			OidcIdToken idToken = new OidcIdToken(generatedIdToken.getTokenValue(), generatedIdToken.getIssuedAt(),
 					generatedIdToken.getExpiresAt(), ((Jwt) generatedIdToken).getClaims());
 			authorizationBuilder.token(idToken,
 					(metadata) -> metadata.put(OAuth2Authorization.Token.CLAIMS_METADATA_NAME, idToken.getClaims()));
-		}
-		else {
-			idToken = null;
 		}
 
 		authorization = authorizationBuilder.build();
@@ -273,23 +390,12 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 			this.logger.trace("Saved authorization");
 		}
 
-		Map<String, Object> additionalParameters = Collections.emptyMap();
-		if (idToken != null) {
-			additionalParameters = new HashMap<>();
-			additionalParameters.put(OidcParameterNames.ID_TOKEN, idToken.getTokenValue());
-		}
-
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated token request");
-		}
-
-		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken,
-				currentRefreshToken, additionalParameters);
+		return authorization;
 	}
 
-	@Override
-	public boolean supports(Class<?> authentication) {
-		return OAuth2RefreshTokenAuthenticationToken.class.isAssignableFrom(authentication);
+	private static boolean isDPoPBound(ClaimAccessor accessTokenClaims) {
+		Map<String, Object> confirmationMethodClaim = accessTokenClaims.getClaimAsMap("cnf");
+		return !CollectionUtils.isEmpty(confirmationMethodClaim) && confirmationMethodClaim.containsKey("jkt");
 	}
 
 	private static void verifyDPoPProofPublicKey(Jwt dPoPProof, ClaimAccessor accessTokenClaims) {

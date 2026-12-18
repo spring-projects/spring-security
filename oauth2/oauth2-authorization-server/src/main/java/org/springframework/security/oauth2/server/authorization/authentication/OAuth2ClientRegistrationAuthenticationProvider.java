@@ -80,6 +80,8 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 
 	private Consumer<OAuth2ClientRegistrationAuthenticationContext> authenticationValidator;
 
+	private OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry();
+
 	/**
 	 * Constructs an {@code OAuth2ClientRegistrationAuthenticationProvider} using the
 	 * provided parameters.
@@ -109,12 +111,20 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 				.getPrincipal();
 		}
 		if (accessTokenAuthentication == null) {
-			if (this.openRegistrationAllowed) {
-				return registerClient(clientRegistrationAuthentication, null);
-			}
-			else {
+			if (!this.openRegistrationAllowed) {
 				throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
 			}
+
+			OAuth2ClientRegistrationAuthenticationContext authenticationContext = OAuth2ClientRegistrationAuthenticationContext
+				.with(clientRegistrationAuthentication)
+				.build();
+			this.authenticationValidator.accept(authenticationContext);
+
+			if (this.logger.isTraceEnabled()) {
+				this.logger.trace("Validated client registration request parameters");
+			}
+
+			return registerClient(clientRegistrationAuthentication, null);
 		}
 
 		// Validate the "initial" access token
@@ -139,7 +149,39 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 		}
 		checkScope(authorizedAccessToken, Collections.singleton(DEFAULT_CLIENT_REGISTRATION_AUTHORIZED_SCOPE));
 
-		return registerClient(clientRegistrationAuthentication, authorization);
+		OAuth2ClientRegistrationAuthenticationContext authenticationContext = OAuth2ClientRegistrationAuthenticationContext
+			.with(clientRegistrationAuthentication)
+			.build();
+		this.authenticationValidator.accept(authenticationContext);
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Validated client registration request parameters");
+		}
+
+		// The "initial" access token MUST NOT be used more than once.
+		// Atomically claim the "initial" access token to prevent concurrent requests from
+		// also claiming it.
+		if (!this.tokenSingleUseRegistry.claim(authorizedAccessToken.getToken(), null)) {
+			this.tokenSingleUseRegistry.replayed(authorizedAccessToken.getToken(), null);
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
+		}
+
+		OAuth2ClientRegistrationAuthenticationToken clientRegistrationAuthenticationResult;
+		try {
+			clientRegistrationAuthenticationResult = registerClient(clientRegistrationAuthentication, authorization);
+		}
+		catch (Exception ex) {
+			// The "initial" access token was not invalidated, release the claim so it can
+			// be used again
+			this.tokenSingleUseRegistry.release(authorizedAccessToken.getToken());
+			throw ex;
+		}
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Authenticated client registration request");
+		}
+
+		return clientRegistrationAuthenticationResult;
 	}
 
 	@Override
@@ -214,18 +256,23 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 		this.authenticationValidator = authenticationValidator;
 	}
 
+	/**
+	 * Sets the {@link OAuth2TokenSingleUseRegistry} used to enforce that an "initial"
+	 * access token is used only once, including when it is used concurrently. The default
+	 * registry is backed by an in-memory cache, which only works in a single-node setup.
+	 * In clustered environments, provide an {@link OAuth2TokenSingleUseRegistry} backed
+	 * by a distributed cache.
+	 * @param tokenSingleUseRegistry the {@link OAuth2TokenSingleUseRegistry}
+	 * @since 7.0.9
+	 */
+	public void setTokenSingleUseRegistry(OAuth2TokenSingleUseRegistry tokenSingleUseRegistry) {
+		Assert.notNull(tokenSingleUseRegistry, "tokenSingleUseRegistry cannot be null");
+		this.tokenSingleUseRegistry = tokenSingleUseRegistry;
+	}
+
 	private OAuth2ClientRegistrationAuthenticationToken registerClient(
 			OAuth2ClientRegistrationAuthenticationToken clientRegistrationAuthentication,
 			OAuth2Authorization authorization) {
-
-		OAuth2ClientRegistrationAuthenticationContext authenticationContext = OAuth2ClientRegistrationAuthenticationContext
-			.with(clientRegistrationAuthentication)
-			.build();
-		this.authenticationValidator.accept(authenticationContext);
-
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated client registration request parameters");
-		}
 
 		RegisteredClient registeredClient = this.registeredClientConverter
 			.convert(clientRegistrationAuthentication.getClientRegistration());
@@ -268,13 +315,10 @@ public final class OAuth2ClientRegistrationAuthenticationProvider implements Aut
 
 		OAuth2ClientRegistration clientRegistration = this.clientRegistrationConverter.convert(registeredClient);
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated client registration request");
-		}
-
 		OAuth2ClientRegistrationAuthenticationToken clientRegistrationAuthenticationResult = new OAuth2ClientRegistrationAuthenticationToken(
 				(Authentication) clientRegistrationAuthentication.getPrincipal(), clientRegistration);
 		clientRegistrationAuthenticationResult.setDetails(clientRegistrationAuthentication.getDetails());
+
 		return clientRegistrationAuthenticationResult;
 	}
 

@@ -46,6 +46,7 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2ClientAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenSingleUseRegistry;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
@@ -100,6 +101,8 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 	private PasswordEncoder passwordEncoder;
 
 	private Consumer<OidcClientRegistrationAuthenticationContext> authenticationValidator;
+
+	private OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry();
 
 	/**
 	 * Constructs an {@code OidcClientRegistrationAuthenticationProvider} using the
@@ -162,7 +165,57 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 		}
 		checkScope(authorizedAccessToken, Collections.singleton(DEFAULT_CLIENT_REGISTRATION_AUTHORIZED_SCOPE));
 
-		return registerClient(clientRegistrationAuthentication, authorization);
+		OidcClientRegistrationAuthenticationContext authenticationContext = OidcClientRegistrationAuthenticationContext
+			.with(clientRegistrationAuthentication)
+			.build();
+		this.authenticationValidator.accept(authenticationContext);
+
+		OidcClientRegistration clientRegistrationRequest = clientRegistrationAuthentication.getClientRegistration();
+		Assert.notNull(clientRegistrationRequest, "clientRegistration cannot be null");
+		if (!isValidTokenEndpointAuthenticationMethod(clientRegistrationRequest)) {
+			throwInvalidClientRegistration("invalid_client_metadata",
+					OidcClientMetadataClaimNames.TOKEN_ENDPOINT_AUTH_METHOD);
+		}
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Validated client registration request parameters");
+		}
+
+		// The "initial" access token MUST NOT be used more than once.
+		// Atomically claim the "initial" access token to prevent concurrent requests from
+		// also claiming it.
+		if (!this.tokenSingleUseRegistry.claim(authorizedAccessToken.getToken(), null)) {
+			this.tokenSingleUseRegistry.replayed(authorizedAccessToken.getToken(), null);
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
+		}
+
+		RegisterClientResult registerClientResult;
+		try {
+			registerClientResult = registerClient(clientRegistrationAuthentication, authorization);
+		}
+		catch (Exception ex) {
+			// The "initial" access token was not invalidated, release the claim so it can
+			// be used again
+			this.tokenSingleUseRegistry.release(authorizedAccessToken.getToken());
+			throw ex;
+		}
+
+		Map<String, Object> clientRegistrationClaims = this.clientRegistrationConverter
+			.convert(registerClientResult.registeredClient)
+			.getClaims();
+		OAuth2Authorization.Token<OAuth2AccessToken> registrationAccessToken = registerClientResult.authorization
+			.getAccessToken();
+		Assert.notNull(registrationAccessToken, "registrationAccessToken cannot be null");
+		OidcClientRegistration clientRegistration = OidcClientRegistration.withClaims(clientRegistrationClaims)
+			.registrationAccessToken(registrationAccessToken.getToken().getTokenValue())
+			.build();
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Authenticated client registration request");
+		}
+
+		return new OidcClientRegistrationAuthenticationToken(
+				(Authentication) clientRegistrationAuthentication.getPrincipal(), clientRegistration);
 	}
 
 	@Override
@@ -227,26 +280,28 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 		this.authenticationValidator = authenticationValidator;
 	}
 
-	private OidcClientRegistrationAuthenticationToken registerClient(
+	/**
+	 * Sets the {@link OAuth2TokenSingleUseRegistry} used to enforce that an "initial"
+	 * access token is used only once, including when it is used concurrently. The default
+	 * registry is backed by an in-memory cache, which only works in a single-node setup.
+	 * In clustered environments, provide an {@link OAuth2TokenSingleUseRegistry} backed
+	 * by a distributed cache.
+	 * @param tokenSingleUseRegistry the {@link OAuth2TokenSingleUseRegistry}
+	 * @since 7.0.9
+	 */
+	public void setTokenSingleUseRegistry(OAuth2TokenSingleUseRegistry tokenSingleUseRegistry) {
+		Assert.notNull(tokenSingleUseRegistry, "tokenSingleUseRegistry cannot be null");
+		this.tokenSingleUseRegistry = tokenSingleUseRegistry;
+	}
+
+	private RegisterClientResult registerClient(
 			OidcClientRegistrationAuthenticationToken clientRegistrationAuthentication,
 			OAuth2Authorization authorization) {
 
-		OidcClientRegistrationAuthenticationContext authenticationContext = OidcClientRegistrationAuthenticationContext
-			.with(clientRegistrationAuthentication)
-			.build();
-		this.authenticationValidator.accept(authenticationContext);
+		OidcClientRegistration clientRegistrationRequest = clientRegistrationAuthentication.getClientRegistration();
+		Assert.notNull(clientRegistrationRequest, "clientRegistration cannot be null");
 
-		if (!isValidTokenEndpointAuthenticationMethod(clientRegistrationAuthentication.getClientRegistration())) {
-			throwInvalidClientRegistration("invalid_client_metadata",
-					OidcClientMetadataClaimNames.TOKEN_ENDPOINT_AUTH_METHOD);
-		}
-
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Validated client registration request parameters");
-		}
-
-		RegisteredClient registeredClient = this.registeredClientConverter
-			.convert(clientRegistrationAuthentication.getClientRegistration());
+		RegisteredClient registeredClient = this.registeredClientConverter.convert(clientRegistrationRequest);
 
 		if (StringUtils.hasText(registeredClient.getClientSecret())) {
 			// Encode the client secret
@@ -284,18 +339,7 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 			this.logger.trace("Saved authorization with invalidated initial access token");
 		}
 
-		Map<String, Object> clientRegistrationClaims = this.clientRegistrationConverter.convert(registeredClient)
-			.getClaims();
-		OidcClientRegistration clientRegistration = OidcClientRegistration.withClaims(clientRegistrationClaims)
-			.registrationAccessToken(registeredClientAuthorization.getAccessToken().getToken().getTokenValue())
-			.build();
-
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated client registration request");
-		}
-
-		return new OidcClientRegistrationAuthenticationToken(
-				(Authentication) clientRegistrationAuthentication.getPrincipal(), clientRegistration);
+		return new RegisterClientResult(registeredClient, registeredClientAuthorization);
 	}
 
 	private OAuth2Authorization registerAccessToken(RegisteredClient registeredClient) {
@@ -393,6 +437,19 @@ public final class OidcClientRegistrationAuthenticationProvider implements Authe
 	private static void throwInvalidClientRegistration(String errorCode, String fieldName) {
 		OAuth2Error error = new OAuth2Error(errorCode, "Invalid Client Registration: " + fieldName, ERROR_URI);
 		throw new OAuth2AuthenticationException(error);
+	}
+
+	private static final class RegisterClientResult {
+
+		private final RegisteredClient registeredClient;
+
+		private final OAuth2Authorization authorization;
+
+		private RegisterClientResult(RegisteredClient registeredClient, OAuth2Authorization authorization) {
+			this.registeredClient = registeredClient;
+			this.authorization = authorization;
+		}
+
 	}
 
 }

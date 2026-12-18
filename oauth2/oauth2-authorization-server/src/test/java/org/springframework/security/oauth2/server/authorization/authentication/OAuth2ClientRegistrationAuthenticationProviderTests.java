@@ -22,6 +22,12 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,8 +66,11 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -133,6 +142,13 @@ public class OAuth2ClientRegistrationAuthenticationProviderTests {
 		assertThatExceptionOfType(IllegalArgumentException.class)
 			.isThrownBy(() -> this.authenticationProvider.setPasswordEncoder(null))
 			.withMessage("passwordEncoder cannot be null");
+	}
+
+	@Test
+	public void setTokenSingleUseRegistryWhenNullThenThrowIllegalArgumentException() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> this.authenticationProvider.setTokenSingleUseRegistry(null))
+			.withMessage("tokenSingleUseRegistry cannot be null");
 	}
 
 	@Test
@@ -448,6 +464,139 @@ public class OAuth2ClientRegistrationAuthenticationProviderTests {
 				registeredClientCaptor.getValue());
 	}
 
+	@Test
+	public void authenticateWhenRequestFailsValidationThenDoesNotClaimInitialAccessToken() {
+		Jwt jwt = createJwtClientRegistration();
+		OAuth2Authorization authorization = createInitialAccessTokenAuthorization(jwt);
+		given(this.authorizationService.findByToken(eq(jwt.getTokenValue()), eq(OAuth2TokenType.ACCESS_TOKEN)))
+			.willReturn(authorization);
+		JwtAuthenticationToken principal = new JwtAuthenticationToken(jwt,
+				AuthorityUtils.createAuthorityList("SCOPE_client.create"));
+		OAuth2ClientRegistrationAuthenticationToken invalid = new OAuth2ClientRegistrationAuthenticationToken(principal,
+				OAuth2ClientRegistration.builder().redirectUri("invalid uri").build());
+		OAuth2ClientRegistrationAuthenticationToken valid = new OAuth2ClientRegistrationAuthenticationToken(principal,
+				OAuth2ClientRegistration.builder().redirectUri("https://client.example.com").build());
+
+		// A request that fails validation must not burn the initial access token
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(invalid));
+
+		assertThat(this.authenticationProvider.authenticate(valid)).isNotNull();
+	}
+
+	@Test
+	public void authenticateWhenRegistrationFailsThenReleasesClaimAndCanBeRetried() {
+		Jwt jwt = createJwtClientRegistration();
+		OAuth2Authorization authorization = createInitialAccessTokenAuthorization(jwt);
+		given(this.authorizationService.findByToken(eq(jwt.getTokenValue()), eq(OAuth2TokenType.ACCESS_TOKEN)))
+			.willReturn(authorization);
+		willThrow(new IllegalStateException("repository failure")).willDoNothing()
+			.given(this.registeredClientRepository)
+			.save(any());
+		JwtAuthenticationToken principal = new JwtAuthenticationToken(jwt,
+				AuthorityUtils.createAuthorityList("SCOPE_client.create"));
+		OAuth2ClientRegistrationAuthenticationToken authentication = new OAuth2ClientRegistrationAuthenticationToken(
+				principal, OAuth2ClientRegistration.builder().redirectUri("https://client.example.com").build());
+
+		assertThatExceptionOfType(IllegalStateException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication));
+
+		// The initial access token was not invalidated, so it can be used again
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+	}
+
+	@Test
+	public void authenticateWhenInitialAccessTokenUsedAgainThenThrowOAuth2AuthenticationException() {
+		Jwt jwt = createJwtClientRegistration();
+		OAuth2Authorization authorization = createInitialAccessTokenAuthorization(jwt);
+		given(this.authorizationService.findByToken(eq(jwt.getTokenValue()), eq(OAuth2TokenType.ACCESS_TOKEN)))
+			.willReturn(authorization);
+		JwtAuthenticationToken principal = new JwtAuthenticationToken(jwt,
+				AuthorityUtils.createAuthorityList("SCOPE_client.create"));
+		OAuth2ClientRegistrationAuthenticationToken authentication = new OAuth2ClientRegistrationAuthenticationToken(
+				principal, OAuth2ClientRegistration.builder().redirectUri("https://client.example.com").build());
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_TOKEN);
+
+		verify(this.registeredClientRepository, times(1)).save(any());
+	}
+
+	@Test
+	public void authenticateWhenInitialAccessTokenClaimedByConcurrentRequestThenDeniedWithoutRegisteringClient() {
+		Jwt jwt = createJwtClientRegistration();
+		OAuth2Authorization authorization = createInitialAccessTokenAuthorization(jwt);
+		given(this.authorizationService.findByToken(eq(jwt.getTokenValue()), eq(OAuth2TokenType.ACCESS_TOKEN)))
+			.willReturn(authorization);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		OAuth2AccessToken initialAccessToken = authorization.getAccessToken().getToken();
+		singleUseRegistry.claim(initialAccessToken, null);
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+		JwtAuthenticationToken principal = new JwtAuthenticationToken(jwt,
+				AuthorityUtils.createAuthorityList("SCOPE_client.create"));
+		OAuth2ClientRegistrationAuthenticationToken authentication = new OAuth2ClientRegistrationAuthenticationToken(
+				principal, OAuth2ClientRegistration.builder().redirectUri("https://client.example.com").build());
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_TOKEN);
+
+		assertThat(singleUseRegistry.isReplayed(initialAccessToken)).isTrue();
+		verify(this.registeredClientRepository, never()).save(any());
+		verify(this.authorizationService, never()).save(any());
+	}
+
+	@Test
+	public void authenticateWhenConcurrentRequestsWithSameInitialAccessTokenThenExactlyOneSucceeds() throws Exception {
+		int threads = 20;
+		int rounds = 10;
+		Jwt jwt = createJwtClientRegistration();
+		OAuth2Authorization authorization = createInitialAccessTokenAuthorization(jwt);
+		given(this.authorizationService.findByToken(eq(jwt.getTokenValue()), eq(OAuth2TokenType.ACCESS_TOKEN)))
+			.willReturn(authorization);
+		for (int round = 0; round < rounds; round++) {
+			JwtAuthenticationToken principal = new JwtAuthenticationToken(jwt,
+					AuthorityUtils.createAuthorityList("SCOPE_client.create"));
+			OAuth2ClientRegistrationAuthenticationToken authentication = new OAuth2ClientRegistrationAuthenticationToken(
+					principal, OAuth2ClientRegistration.builder().redirectUri("https://client.example.com").build());
+			this.authenticationProvider.setTokenSingleUseRegistry(new OAuth2TokenSingleUseRegistry());
+
+			AtomicInteger successes = new AtomicInteger();
+			CountDownLatch start = new CountDownLatch(1);
+			ExecutorService executor = Executors.newFixedThreadPool(threads);
+			List<Future<?>> futures = new ArrayList<>();
+			for (int i = 0; i < threads; i++) {
+				futures.add(executor.submit(() -> {
+					try {
+						start.await();
+						this.authenticationProvider.authenticate(authentication);
+						successes.incrementAndGet();
+					}
+					catch (OAuth2AuthenticationException ex) {
+						assertThat(ex.getError().getErrorCode()).isEqualTo(OAuth2ErrorCodes.INVALID_TOKEN);
+					}
+					return null;
+				}));
+			}
+			start.countDown();
+			executor.shutdown();
+			assertThat(executor.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
+			for (Future<?> future : futures) {
+				future.get();
+			}
+
+			assertThat(successes.get()).isEqualTo(1);
+		}
+
+		// Exactly one client was registered per round
+		verify(this.registeredClientRepository, times(rounds)).save(any());
+	}
+
 	private static void assertClientRegistration(OAuth2ClientRegistration clientRegistrationRequest,
 			OAuth2ClientRegistration clientRegistrationResult, RegisteredClient registeredClient) {
 
@@ -485,6 +634,13 @@ public class OAuth2ClientRegistrationAuthenticationProviderTests {
 			.containsExactlyInAnyOrderElementsOf(registeredClient.getScopes());
 		assertThat(clientRegistrationResult.getTokenEndpointAuthenticationMethod())
 			.isEqualTo(registeredClient.getClientAuthenticationMethods().iterator().next().getValue());
+	}
+
+	private static OAuth2Authorization createInitialAccessTokenAuthorization(Jwt jwt) {
+		OAuth2AccessToken jwtAccessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.BEARER,
+				jwt.getTokenValue(), jwt.getIssuedAt(), jwt.getExpiresAt(), jwt.getClaim(OAuth2ParameterNames.SCOPE));
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		return TestOAuth2Authorizations.authorization(registeredClient, jwtAccessToken, jwt.getClaims()).build();
 	}
 
 	private static Jwt createJwtClientRegistration() {
