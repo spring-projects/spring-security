@@ -16,6 +16,8 @@
 
 package org.springframework.security.oauth2.server.authorization.authentication;
 
+import java.time.Instant;
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +30,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -112,13 +115,21 @@ public final class JwtClientAssertionAuthenticationProvider implements Authentic
 			throw invalidClientException("credentials");
 		}
 
-		Jwt jwtAssertion = null;
+		Jwt jwtAssertion;
 		JwtDecoder jwtDecoder = this.jwtDecoderFactory.createDecoder(registeredClient);
 		try {
 			jwtAssertion = jwtDecoder.decode(credentials.toString());
 		}
 		catch (JwtException ex) {
 			throw invalidClientException(OAuth2ParameterNames.CLIENT_ASSERTION, ex);
+		}
+
+		// When assertion is client_secret_jwt, check the client secret is not expired
+		if ((registeredClient.getClientSettings()
+			.getTokenEndpointAuthenticationSigningAlgorithm() instanceof MacAlgorithm)
+				&& registeredClient.getClientSecretExpiresAt() != null
+				&& Instant.now().isAfter(registeredClient.getClientSecretExpiresAt())) {
+			throw invalidClientException("client_secret_expires_at");
 		}
 
 		if (this.logger.isTraceEnabled()) {

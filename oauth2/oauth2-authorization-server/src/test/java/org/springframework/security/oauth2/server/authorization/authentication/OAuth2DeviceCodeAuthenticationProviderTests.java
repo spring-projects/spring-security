@@ -22,6 +22,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -52,6 +57,7 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.authorization.InMemoryOAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService;
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
@@ -61,6 +67,11 @@ import org.springframework.security.oauth2.server.authorization.client.TestRegis
 import org.springframework.security.oauth2.server.authorization.context.AuthorizationServerContextHolder;
 import org.springframework.security.oauth2.server.authorization.context.TestAuthorizationServerContext;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.authorization.settings.OAuth2TokenFormat;
+import org.springframework.security.oauth2.server.authorization.settings.TokenSettings;
+import org.springframework.security.oauth2.server.authorization.token.DelegatingOAuth2TokenGenerator;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2AccessTokenGenerator;
+import org.springframework.security.oauth2.server.authorization.token.OAuth2RefreshTokenGenerator;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 
@@ -71,6 +82,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -133,6 +145,13 @@ public class OAuth2DeviceCodeAuthenticationProviderTests {
 				.isThrownBy(() -> new OAuth2DeviceCodeAuthenticationProvider(this.authorizationService, null))
 				.withMessage("tokenGenerator cannot be null");
 		// @formatter:on
+	}
+
+	@Test
+	public void setTokenSingleUseRegistryWhenNullThenThrowIllegalArgumentException() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> this.authenticationProvider.setTokenSingleUseRegistry(null))
+			.withMessage("tokenSingleUseRegistry cannot be null");
 	}
 
 	@Test
@@ -428,6 +447,200 @@ public class OAuth2DeviceCodeAuthenticationProviderTests {
 		}
 		assertThat(tokenContextCaptor.getAllValues().get(0).getTokenType()).isEqualTo(OAuth2TokenType.ACCESS_TOKEN);
 		assertThat(tokenContextCaptor.getAllValues().get(1).getTokenType()).isEqualTo(OAuth2TokenType.REFRESH_TOKEN);
+	}
+
+	@Test
+	public void authenticateWhenRequestFailsValidationThenDoesNotClaimDeviceCode() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+		OAuth2Authorization pendingAuthorization = TestOAuth2Authorizations.authorization(registeredClient)
+			.token(createDeviceCode())
+			.token(createUserCode())
+			.attribute(Principal.class.getName(), authentication.getPrincipal())
+			.build();
+		OAuth2Authorization approvedAuthorization = approvedAuthorization(registeredClient, authentication);
+		given(this.authorizationService.findByToken(anyString(), any(OAuth2TokenType.class)))
+			.willReturn(pendingAuthorization, approvedAuthorization);
+		given(this.tokenGenerator.generate(any(OAuth2TokenContext.class))).willReturn(createAccessToken(),
+				createRefreshToken());
+
+		// A request that fails validation must not burn the device code
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo("authorization_pending");
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+	}
+
+	@Test
+	public void authenticateWhenTokenGenerationFailsThenReleasesClaimAndCanBeRetried() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+		OAuth2Authorization approvedAuthorization = approvedAuthorization(registeredClient, authentication);
+		given(this.authorizationService.findByToken(anyString(), any(OAuth2TokenType.class)))
+			.willReturn(approvedAuthorization);
+		given(this.tokenGenerator.generate(any(OAuth2TokenContext.class)))
+			.willThrow(new IllegalStateException("generator failure"))
+			.willReturn(createAccessToken(), createRefreshToken());
+
+		assertThatExceptionOfType(IllegalStateException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication));
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+	}
+
+	@Test
+	public void authenticateWhenDeviceCodeClaimedByConcurrentRequestThenDeniedAndTokensRevokedIfDeviceCodeInvalidated() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+		OAuth2Authorization approvedAuthorization = approvedAuthorization(registeredClient, authentication);
+		// The request that claimed the device code has since saved (the device code is
+		// invalidated)
+		OAuth2Authorization redeemedAuthorization = OAuth2Authorization.from(approvedAuthorization)
+			.invalidate(approvedAuthorization.getToken(OAuth2DeviceCode.class).getToken())
+			.build();
+		given(this.authorizationService.findByToken(anyString(), any(OAuth2TokenType.class)))
+			.willReturn(approvedAuthorization, redeemedAuthorization);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		singleUseRegistry.claim(new OAuth2DeviceCode(DEVICE_CODE, null, null), null);
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+
+		assertThat(singleUseRegistry.isReplayed(new OAuth2DeviceCode(DEVICE_CODE, null, null))).isTrue();
+		ArgumentCaptor<OAuth2Authorization> authorizationCaptor = ArgumentCaptor.forClass(OAuth2Authorization.class);
+		verify(this.authorizationService).save(authorizationCaptor.capture());
+		OAuth2Authorization saved = authorizationCaptor.getValue();
+		assertThat(saved.getAccessToken().isInvalidated()).isTrue();
+		assertThat(saved.getRefreshToken().isInvalidated()).isTrue();
+	}
+
+	@Test
+	public void authenticateWhenDeviceCodeClaimedByConcurrentRequestAndNotYetInvalidatedThenDeniedWithoutSave() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+		OAuth2Authorization approvedAuthorization = approvedAuthorization(registeredClient, authentication);
+		given(this.authorizationService.findByToken(anyString(), any(OAuth2TokenType.class)))
+			.willReturn(approvedAuthorization);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		singleUseRegistry.claim(new OAuth2DeviceCode(DEVICE_CODE, null, null), null);
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+
+		// The request that claimed the device code revokes the tokens after it saves
+		assertThat(singleUseRegistry.isReplayed(new OAuth2DeviceCode(DEVICE_CODE, null, null))).isTrue();
+		verify(this.authorizationService, never()).save(any());
+	}
+
+	@Test
+	public void authenticateWhenDeviceCodeReplayedWhileRedeemingThenIssuedTokensRevoked() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+		OAuth2Authorization approvedAuthorization = approvedAuthorization(registeredClient, authentication);
+		given(this.authorizationService.findByToken(anyString(), any(OAuth2TokenType.class)))
+			.willReturn(approvedAuthorization);
+		given(this.tokenGenerator.generate(any(OAuth2TokenContext.class))).willReturn(createAccessToken(),
+				createRefreshToken());
+		// A concurrent request already attempted to use the device code
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		singleUseRegistry.replayed(new OAuth2DeviceCode(DEVICE_CODE, null, null), null);
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+
+		assertThatExceptionOfType(OAuth2AuthenticationException.class)
+			.isThrownBy(() -> this.authenticationProvider.authenticate(authentication))
+			.extracting((ex) -> ex.getError().getErrorCode())
+			.isEqualTo(OAuth2ErrorCodes.INVALID_GRANT);
+
+		// Saved once with the issued tokens, then again with them invalidated
+		ArgumentCaptor<OAuth2Authorization> authorizationCaptor = ArgumentCaptor.forClass(OAuth2Authorization.class);
+		verify(this.authorizationService, times(2)).save(authorizationCaptor.capture());
+		OAuth2Authorization first = authorizationCaptor.getAllValues().get(0);
+		OAuth2Authorization second = authorizationCaptor.getAllValues().get(1);
+		assertThat(first.getAccessToken().isInvalidated()).isFalse();
+		assertThat(first.getRefreshToken().isInvalidated()).isFalse();
+		assertThat(second.getAccessToken().isInvalidated()).isTrue();
+		assertThat(second.getRefreshToken().isInvalidated()).isTrue();
+	}
+
+	@Test
+	public void authenticateWhenConcurrentRequestsWithSameDeviceCodeThenAtMostOneSucceedsAndIssuedTokensAreRevokedIfReplayed()
+			throws Exception {
+		int threads = 20;
+		OAuth2TokenGenerator<OAuth2Token> tokenGenerator = new DelegatingOAuth2TokenGenerator(
+				new OAuth2AccessTokenGenerator(), new OAuth2RefreshTokenGenerator());
+		for (int round = 0; round < 10; round++) {
+			RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+				.tokenSettings(TokenSettings.builder().accessTokenFormat(OAuth2TokenFormat.REFERENCE).build())
+				.build();
+			OAuth2DeviceCodeAuthenticationToken authentication = createAuthentication(registeredClient);
+			OAuth2Authorization authorization = OAuth2Authorization.withRegisteredClient(registeredClient)
+				.principalName(registeredClient.getClientId())
+				.authorizationGrantType(AuthorizationGrantType.DEVICE_CODE)
+				.token(createDeviceCode())
+				.token(createUserCode(), withInvalidated())
+				.authorizedScopes(registeredClient.getScopes())
+				.attribute(Principal.class.getName(), authentication.getPrincipal())
+				.build();
+			InMemoryOAuth2AuthorizationService authorizationService = new InMemoryOAuth2AuthorizationService(
+					authorization);
+			OAuth2DeviceCodeAuthenticationProvider deviceCodeAuthenticationProvider = new OAuth2DeviceCodeAuthenticationProvider(
+					authorizationService, tokenGenerator);
+
+			AtomicInteger successes = new AtomicInteger();
+			CountDownLatch start = new CountDownLatch(1);
+			ExecutorService executor = Executors.newFixedThreadPool(threads);
+			for (int i = 0; i < threads; i++) {
+				executor.submit(() -> {
+					mockAuthorizationServerContext();
+					try {
+						start.await();
+						deviceCodeAuthenticationProvider.authenticate(authentication);
+						successes.incrementAndGet();
+					}
+					catch (OAuth2AuthenticationException ex) {
+						// expected for every request after the first (and for the first,
+						// its tokens are revoked if the device code was replayed before
+						// it completed)
+					}
+					catch (InterruptedException ex) {
+						Thread.currentThread().interrupt();
+					}
+					finally {
+						AuthorizationServerContextHolder.resetContext();
+					}
+				});
+			}
+			start.countDown();
+			executor.shutdown();
+			assertThat(executor.awaitTermination(30, TimeUnit.SECONDS)).isTrue();
+
+			assertThat(successes.get()).isLessThanOrEqualTo(1);
+
+			OAuth2Authorization storedAuthorization = authorizationService.findById(authorization.getId());
+			assertThat(storedAuthorization).isNotNull();
+			assertThat(storedAuthorization.getToken(OAuth2DeviceCode.class).isInvalidated()).isTrue();
+			if (successes.get() == 0) {
+				assertThat(storedAuthorization.getRefreshToken().isInvalidated()).isTrue();
+				assertThat(storedAuthorization.getAccessToken().isInvalidated()).isTrue();
+			}
+		}
+	}
+
+	private static OAuth2Authorization approvedAuthorization(RegisteredClient registeredClient,
+			OAuth2DeviceCodeAuthenticationToken authentication) {
+		return TestOAuth2Authorizations.authorization(registeredClient)
+			.token(createDeviceCode())
+			.token(createUserCode(), withInvalidated())
+			.attribute(Principal.class.getName(), authentication.getPrincipal())
+			.build();
 	}
 
 	private static void mockAuthorizationServerContext() {
