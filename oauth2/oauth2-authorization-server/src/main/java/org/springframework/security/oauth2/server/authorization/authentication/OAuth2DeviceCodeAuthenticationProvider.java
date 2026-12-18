@@ -83,6 +83,8 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 
 	private final OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator;
 
+	private OAuth2TokenSingleUseRegistry tokenSingleUseRegistry = new OAuth2TokenSingleUseRegistry();
+
 	/**
 	 * Constructs an {@code OAuth2DeviceCodeAuthenticationProvider} using the provided
 	 * parameters.
@@ -197,6 +199,27 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 			this.logger.trace("Validated device token request parameters");
 		}
 
+		// The device code MUST NOT be used more than once.
+		// Atomically claim the device code to prevent concurrent requests from also
+		// claiming the
+		// device code and be issued tokens.
+		if (!this.tokenSingleUseRegistry.claim(deviceCode.getToken(), null)) {
+			// Record the replay, then check whether the device code has already been
+			// invalidated. If so, revoke the tokens issued to the request that claimed
+			// the device code.
+			this.tokenSingleUseRegistry.replayed(deviceCode.getToken(), null);
+			OAuth2Authorization currentAuthorization = this.authorizationService
+				.findByToken(deviceCode.getToken().getTokenValue(), DEVICE_CODE_TOKEN_TYPE);
+			if (currentAuthorization != null) {
+				OAuth2Authorization.Token<OAuth2DeviceCode> currentDeviceCode = currentAuthorization
+					.getToken(OAuth2DeviceCode.class);
+				if (currentDeviceCode != null && currentDeviceCode.isInvalidated()) {
+					invalidateIssuedTokens(currentAuthorization);
+				}
+			}
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+		}
+
 		Authentication principal = authorization.getAttribute(Principal.class.getName());
 		Assert.notNull(principal, "principal cannot be null");
 
@@ -214,11 +237,63 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 			tokenContextBuilder.put(OAuth2TokenContext.DPOP_PROOF_KEY, dPoPProof);
 		}
 
-		// @formatter:off
-		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization)
-				// Invalidate the device code as it can only be used (successfully) once
-				.invalidate(deviceCode.getToken());
-		// @formatter:on
+		try {
+			authorization = generateTokensThenSave(authorization, tokenContextBuilder);
+		}
+		catch (Exception ex) {
+			// The device code was not invalidated, release the claim so it can be used
+			// again
+			this.tokenSingleUseRegistry.release(deviceCode.getToken());
+			throw ex;
+		}
+
+		if (this.tokenSingleUseRegistry.isReplayed(deviceCode.getToken())) {
+			// The device code was used concurrently. Revoke the tokens that were just
+			// issued.
+			invalidateIssuedTokens(authorization);
+			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+		}
+
+		Assert.notNull(authorization.getAccessToken(), "accessToken cannot be null");
+		OAuth2AccessToken accessToken = authorization.getAccessToken().getToken();
+		OAuth2RefreshToken refreshToken = null;
+		if (authorization.getRefreshToken() != null) {
+			refreshToken = authorization.getRefreshToken().getToken();
+		}
+
+		if (this.logger.isTraceEnabled()) {
+			this.logger.trace("Authenticated device token request");
+		}
+
+		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken);
+	}
+
+	@Override
+	public boolean supports(Class<?> authentication) {
+		return OAuth2DeviceCodeAuthenticationToken.class.isAssignableFrom(authentication);
+	}
+
+	/**
+	 * Sets the {@link OAuth2TokenSingleUseRegistry} used to enforce that a device code is
+	 * used only once, including when it is used concurrently. The default registry is
+	 * backed by an in-memory cache, which only works in a single-node setup. In clustered
+	 * environments, provide an {@link OAuth2TokenSingleUseRegistry} backed by a
+	 * distributed cache.
+	 * @param tokenSingleUseRegistry the {@link OAuth2TokenSingleUseRegistry}
+	 * @since 7.0.9
+	 */
+	public void setTokenSingleUseRegistry(OAuth2TokenSingleUseRegistry tokenSingleUseRegistry) {
+		Assert.notNull(tokenSingleUseRegistry, "tokenSingleUseRegistry cannot be null");
+		this.tokenSingleUseRegistry = tokenSingleUseRegistry;
+	}
+
+	private OAuth2Authorization generateTokensThenSave(OAuth2Authorization authorization,
+			DefaultOAuth2TokenContext.Builder tokenContextBuilder) {
+
+		OAuth2Authorization.Token<OAuth2DeviceCode> deviceCode = authorization.getToken(OAuth2DeviceCode.class);
+		Assert.notNull(deviceCode, "deviceCode cannot be null");
+
+		OAuth2Authorization.Builder authorizationBuilder = OAuth2Authorization.from(authorization);
 
 		// ----- Access token -----
 		OAuth2TokenContext tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.ACCESS_TOKEN).build();
@@ -237,11 +312,12 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 				generatedAccessToken, tokenContext);
 
 		// ----- Refresh token -----
-		OAuth2RefreshToken refreshToken = null;
-		if (registeredClient.getAuthorizationGrantTypes().contains(AuthorizationGrantType.REFRESH_TOKEN)) {
+		if (tokenContext.getRegisteredClient()
+			.getAuthorizationGrantTypes()
+			.contains(AuthorizationGrantType.REFRESH_TOKEN)) {
 			tokenContext = tokenContextBuilder.tokenType(OAuth2TokenType.REFRESH_TOKEN).build();
 			OAuth2Token generatedRefreshToken = this.tokenGenerator.generate(tokenContext);
-			if (!(generatedRefreshToken instanceof OAuth2RefreshToken)) {
+			if (!(generatedRefreshToken instanceof OAuth2RefreshToken refreshToken)) {
 				OAuth2Error error = new OAuth2Error(OAuth2ErrorCodes.SERVER_ERROR,
 						"The token generator failed to generate the refresh token.", DEFAULT_ERROR_URI);
 				throw new OAuth2AuthenticationException(error);
@@ -251,9 +327,11 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 				this.logger.trace("Generated refresh token");
 			}
 
-			refreshToken = (OAuth2RefreshToken) generatedRefreshToken;
 			authorizationBuilder.refreshToken(refreshToken);
 		}
+
+		// Invalidate the device code as it can only be used once
+		authorizationBuilder.invalidate(deviceCode.getToken());
 
 		authorization = authorizationBuilder.build();
 
@@ -263,16 +341,21 @@ public final class OAuth2DeviceCodeAuthenticationProvider implements Authenticat
 			this.logger.trace("Saved authorization");
 		}
 
-		if (this.logger.isTraceEnabled()) {
-			this.logger.trace("Authenticated device token request");
-		}
-
-		return new OAuth2AccessTokenAuthenticationToken(registeredClient, clientPrincipal, accessToken, refreshToken);
+		return authorization;
 	}
 
-	@Override
-	public boolean supports(Class<?> authentication) {
-		return OAuth2DeviceCodeAuthenticationToken.class.isAssignableFrom(authentication);
+	private void invalidateIssuedTokens(OAuth2Authorization authorization) {
+		OAuth2Authorization.Token<? extends OAuth2Token> token = (authorization.getRefreshToken() != null)
+				? authorization.getRefreshToken() : authorization.getAccessToken();
+		if (token != null) {
+			authorization = OAuth2Authorization.from(authorization).invalidate(token.getToken()).build();
+			this.authorizationService.save(authorization);
+			if (this.logger.isWarnEnabled()) {
+				this.logger.warn(LogMessage.format(
+						"Invalidated authorization token(s) previously issued to registered client '%s'",
+						authorization.getRegisteredClientId()));
+			}
+		}
 	}
 
 }
