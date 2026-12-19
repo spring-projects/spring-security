@@ -242,6 +242,15 @@ public class OidcProviderConfigurationTests {
 	}
 
 	@Test
+	public void buildWhenMissingAuthorizationEndpointAndGrantTypesNotUsingItThenThrowIllegalArgumentException() {
+		OidcProviderConfiguration.Builder builder = this.minimalConfigurationBuilder.grantType("client_credentials")
+			.claims((claims) -> claims.remove(OidcProviderMetadataClaimNames.AUTHORIZATION_ENDPOINT));
+
+		assertThatIllegalArgumentException().isThrownBy(builder::build)
+			.withMessage("authorizationEndpoint cannot be null");
+	}
+
+	@Test
 	public void buildWhenAuthorizationEndpointNotUrlThenThrowIllegalArgumentException() {
 		OidcProviderConfiguration.Builder builder = this.minimalConfigurationBuilder
 			.claims((claims) -> claims.put(OidcProviderMetadataClaimNames.AUTHORIZATION_ENDPOINT, "not an url"));

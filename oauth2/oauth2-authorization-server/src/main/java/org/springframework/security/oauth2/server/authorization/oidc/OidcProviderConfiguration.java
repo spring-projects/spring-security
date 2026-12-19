@@ -166,6 +166,8 @@ public final class OidcProviderConfiguration extends AbstractOAuth2Authorization
 		@Override
 		protected void validate() {
 			super.validate();
+			Assert.notNull(getClaims().get(OidcProviderMetadataClaimNames.AUTHORIZATION_ENDPOINT),
+					"authorizationEndpoint cannot be null");
 			Assert.notNull(getClaims().get(OidcProviderMetadataClaimNames.JWKS_URI), "jwksUri cannot be null");
 			Assert.notNull(getClaims().get(OidcProviderMetadataClaimNames.SUBJECT_TYPES_SUPPORTED),
 					"subjectTypes cannot be null");

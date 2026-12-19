@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.jose.jws.JwsAlgorithms;
 import org.springframework.util.Assert;
 
@@ -38,6 +39,7 @@ import org.springframework.util.Assert;
  *
  * @author Daniel Garnier-Moiroux
  * @author Joe Grandja
+ * @author Gabriel Hall
  * @since 7.0
  * @see OAuth2AuthorizationServerMetadataClaimAccessor
  * @see <a target="_blank" href="https://tools.ietf.org/html/rfc8414#section-3.2">3.2.
@@ -115,7 +117,8 @@ public abstract class AbstractOAuth2AuthorizationServerMetadata
 
 		/**
 		 * Use this {@code authorization_endpoint} in the resulting
-		 * {@link AbstractOAuth2AuthorizationServerMetadata}, REQUIRED.
+		 * {@link AbstractOAuth2AuthorizationServerMetadata}, REQUIRED unless no supported
+		 * grant type uses the Authorization Endpoint.
 		 * @param authorizationEndpoint the {@code URL} of the OAuth 2.0 Authorization
 		 * Endpoint
 		 * @return the {@link AbstractBuilder} for further configuration
@@ -462,10 +465,14 @@ public abstract class AbstractOAuth2AuthorizationServerMetadata
 					"issuer cannot be null");
 			validateURL(getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.ISSUER),
 					"issuer must be a valid URL");
-			Assert.notNull(getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT),
-					"authorizationEndpoint cannot be null");
-			validateURL(getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT),
-					"authorizationEndpoint must be a valid URL");
+			if (isAuthorizationEndpointRequired()) {
+				Assert.notNull(getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT),
+						"authorizationEndpoint cannot be null");
+			}
+			if (getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT) != null) {
+				validateURL(getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.AUTHORIZATION_ENDPOINT),
+						"authorizationEndpoint must be a valid URL");
+			}
 			if (getClaims()
 				.get(OAuth2AuthorizationServerMetadataClaimNames.PUSHED_AUTHORIZATION_REQUEST_ENDPOINT) != null) {
 				validateURL(
@@ -570,6 +577,13 @@ public abstract class AbstractOAuth2AuthorizationServerMetadata
 							.get(OAuth2AuthorizationServerMetadataClaimNames.DPOP_SIGNING_ALG_VALUES_SUPPORTED),
 						"dPoPSigningAlgorithms cannot be empty");
 			}
+		}
+
+		private boolean isAuthorizationEndpointRequired() {
+			Object grantTypes = getClaims().get(OAuth2AuthorizationServerMetadataClaimNames.GRANT_TYPES_SUPPORTED);
+			return !(grantTypes instanceof List<?> values)
+					|| values.contains(AuthorizationGrantType.AUTHORIZATION_CODE.getValue())
+					|| values.contains("implicit");
 		}
 
 		@SuppressWarnings("unchecked")
