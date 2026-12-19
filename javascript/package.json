@@ -34,7 +34,7 @@
     "passkeys"
   ],
   "devDependencies": {
-    "@eslint/js": "^9.6.0",
+    "@eslint/js": "^10.0.1",
     "@types/sinon": "^22.0.2",
     "chai": "~4.3",
     "esbuild": "^0.25.0",
