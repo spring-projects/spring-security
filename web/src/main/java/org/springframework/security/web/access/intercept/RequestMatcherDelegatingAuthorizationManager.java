@@ -76,11 +76,20 @@ public final class RequestMatcherDelegatingAuthorizationManager implements Autho
 			if (matchResult.isMatch()) {
 				AuthorizationManager<? super RequestAuthorizationContext> manager = mapping.getEntry();
 				if (this.logger.isTraceEnabled()) {
-					this.logger.trace(
-							LogMessage.format("Checking authorization on %s using %s", requestLine(request), manager));
+					this.logger.trace(LogMessage.format("Checking authorization on %s using %s since it matched %s",
+							requestLine(request), manager, matcher));
 				}
-				return manager.authorize(authentication,
+				AuthorizationResult result = manager.authorize(authentication,
 						new RequestAuthorizationContext(request, matchResult.getVariables()));
+				if (this.logger.isTraceEnabled()) {
+					this.logger.trace(LogMessage.format("Authorization on %s decided by [%s -> %s] with result %s",
+							requestLine(request), matcher, manager, result));
+				}
+				return result;
+			}
+			if (this.logger.isTraceEnabled()) {
+				this.logger.trace(LogMessage.format("Skipping [%s -> %s] since it did not match %s", matcher,
+						mapping.getEntry(), requestLine(request)));
 			}
 		}
 		if (this.logger.isTraceEnabled()) {
