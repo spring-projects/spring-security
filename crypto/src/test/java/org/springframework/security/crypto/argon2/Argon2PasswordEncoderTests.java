@@ -111,6 +111,11 @@ public class Argon2PasswordEncoderTests extends AbstractPasswordEncoderValidatio
 	}
 
 	@Test
+	public void matchesWhenEncodedPassHasNoHashThenFalse() {
+		assertThat(getEncoder().matches("password", "$argon2id$v=19$m=1024,t=3,p=2$Y1JkRmJDdzIzZ3oyTWx4aw")).isFalse();
+	}
+
+	@Test
 	public void matchesWhenEncodedPassIsBogusThenFalse() {
 		assertThat(getEncoder().matches("password", "012345678901234567890123456789")).isFalse();
 	}

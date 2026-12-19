@@ -148,6 +148,18 @@ public class Argon2EncodingUtilsTests {
 			.decode("$argon2i$v=19$m=1024,t=3$Y1JkRmJDdzIzZ3oyTWx4aw$cGE5Cbd/cx7micVhXVBdH5qTr66JI1iUyuNNVAnErXs"));
 	}
 
+	@Test
+	public void decodeWhenMissingHashThenThrowException() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> Argon2EncodingUtils.decode("$argon2i$v=19$m=1024,t=3,p=2$Y1JkRmJDdzIzZ3oyTWx4aw"));
+	}
+
+	@Test
+	public void decodeWhenMissingVersionAndHashThenThrowException() {
+		assertThatIllegalArgumentException()
+			.isThrownBy(() -> Argon2EncodingUtils.decode("$argon2i$m=1024,t=3,p=2$Y1JkRmJDdzIzZ3oyTWx4aw"));
+	}
+
 	private void assertArgon2HashEquals(Argon2EncodingUtils.Argon2Hash expected,
 			Argon2EncodingUtils.Argon2Hash actual) {
 		assertThat(actual.getHash()).isEqualTo(expected.getHash());
