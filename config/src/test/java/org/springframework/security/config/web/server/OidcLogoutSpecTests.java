@@ -209,6 +209,36 @@ public class OidcLogoutSpecTests {
 		this.test.get().uri("/token/logout").cookie("SESSION", session).exchange().expectStatus().isOk();
 	}
 
+	// gh-20271
+	@Test
+	void logoutWhenSignedLogoutTokenMissingRequiredClaimThenBadRequest() {
+		this.spring.register(WebServerConfig.class, OidcProviderConfig.class, DefaultConfig.class).autowire();
+		String registrationId = this.clientRegistration.getRegistrationId();
+		String session = login();
+		for (String missingClaim : List.of(LogoutTokenClaimNames.EVENTS, LogoutTokenClaimNames.ISS,
+				LogoutTokenClaimNames.AUD, LogoutTokenClaimNames.JTI)) {
+			String logoutToken = this.test.mutateWith(session(session))
+				.get()
+				.uri("/token/logout/missing-claim?claim=" + missingClaim)
+				.exchange()
+				.expectStatus()
+				.isOk()
+				.returnResult(String.class)
+				.getResponseBody()
+				.blockFirst();
+			this.test.post()
+				.uri(this.web.url("/logout/connect/back-channel/" + registrationId).toString())
+				.body(BodyInserters.fromFormData("logout_token", logoutToken))
+				.exchange()
+				.expectStatus()
+				.isBadRequest()
+				.expectBody(new ParameterizedTypeReference<Map<String, String>>() {
+				})
+				.value((body) -> assertThat(body).containsValue("invalid_request"));
+		}
+		this.test.mutateWith(session(session)).get().uri("/token/logout").exchange().expectStatus().isOk();
+	}
+
 	@Test
 	@SuppressWarnings("removal")
 	void logoutWhenLogoutTokenSpecifiesOneSessionThenRemotelyInvalidatesOnlyThatSession() throws Exception {
@@ -845,6 +875,19 @@ public class OidcLogoutSpecTests {
 					.claims((claims) -> claims.remove(LogoutTokenClaimNames.SID)).build();
 			JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).type("JWT").build();
 			JwtClaimsSet claims = JwtClaimsSet.builder().claims((c) -> c.putAll(token.getClaims())).build();
+			JwtEncoderParameters parameters = JwtEncoderParameters.from(header, claims);
+			return this.encoder.encode(parameters).getTokenValue();
+		}
+
+		@GetMapping("/token/logout/missing-claim")
+		String logoutTokenMissingClaim(@AuthenticationPrincipal OidcUser user, @RequestParam("claim") String claim) {
+			OidcLogoutToken token = TestOidcLogoutTokens.withUser(user)
+					.audience(List.of(this.registration.getClientId())).build();
+			JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).type("logout+jwt").build();
+			JwtClaimsSet claims = JwtClaimsSet.builder().claims((c) -> {
+				c.putAll(token.getClaims());
+				c.remove(claim);
+			}).build();
 			JwtEncoderParameters parameters = JwtEncoderParameters.from(header, claims);
 			return this.encoder.encode(parameters).getTokenValue();
 		}
