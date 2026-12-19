@@ -201,4 +201,14 @@ public class AccessControlListTagTests {
 		assertThat((Boolean) this.pageContext.getAttribute("allowed")).isFalse();
 	}
 
+	@Test
+	public void bodyIsSkippedIfHasPermissionHasOnlySeparators() throws Exception {
+		Object domainObject = new Object();
+		this.tag.setDomainObject(domainObject);
+		this.tag.setHasPermission(",");
+		this.tag.setVar("allowed");
+		assertThat(this.tag.doStartTag()).isEqualTo(Tag.SKIP_BODY);
+		assertThat((Boolean) this.pageContext.getAttribute("allowed")).isFalse();
+	}
+
 }
