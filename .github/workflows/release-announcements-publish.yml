@@ -19,7 +19,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-publish.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
+    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-publish.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
       version: ${{ inputs.version }}
     secrets:
@@ -28,7 +28,7 @@ jobs:
     name: Deploy Schema
     needs: publish-release-materials
     if: vars.DEPLOY_SCHEMA == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
       java-version: '25'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
