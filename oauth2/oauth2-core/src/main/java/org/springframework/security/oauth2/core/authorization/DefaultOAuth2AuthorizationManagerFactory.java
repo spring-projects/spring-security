@@ -81,6 +81,9 @@ public final class DefaultOAuth2AuthorizationManagerFactory<T> implements OAuth2
 	}
 
 	private void assertScope(String scope) {
+		if (this.scopePrefix.isEmpty()) {
+			return;
+		}
 		Assert.isTrue(!scope.startsWith(this.scopePrefix), () -> scope + " should not start with '" + this.scopePrefix
 				+ "' since '" + this.scopePrefix
 				+ "' is automatically prepended when using hasScope and hasAnyScope. Consider using AuthorizationManagerFactory#hasAuthority or #hasAnyAuthority instead.");
