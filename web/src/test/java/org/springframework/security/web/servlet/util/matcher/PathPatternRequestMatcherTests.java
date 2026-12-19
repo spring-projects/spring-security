@@ -173,6 +173,29 @@ public class PathPatternRequestMatcherTests {
 		assertThat(ServletRequestPathUtils.hasParsedRequestPath(request)).isTrue();
 	}
 
+	// gh-20323
+	@Test
+	void matcherWhenParsedRequestPathRemovedAfterFirstReadThenMatches() {
+		RequestMatcher matcher = pathPattern("/uri");
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/uri") {
+			private boolean removed;
+
+			@Override
+			public Object getAttribute(String name) {
+				Object value = super.getAttribute(name);
+				if (ServletRequestPathUtils.PATH_ATTRIBUTE.equals(name) && !this.removed) {
+					this.removed = true;
+					// Simulate the request thread removing the parsed path
+					// (ServletRequestPathFilter unwinding) right after this read.
+					removeAttribute(name);
+				}
+				return value;
+			}
+		};
+		ServletRequestPathUtils.parseAndCache(request);
+		assertThat(matcher.matches(request)).isTrue();
+	}
+
 	// gh-18911
 	@Test
 	void testEqualsWithSameAndDifferentHttpMethod() {
