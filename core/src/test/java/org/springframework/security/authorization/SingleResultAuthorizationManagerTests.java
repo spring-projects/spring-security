@@ -74,4 +74,16 @@ public class SingleResultAuthorizationManagerTests {
 		assertThatIllegalArgumentException().isThrownBy(() -> new SingleResultAuthorizationManager<>(null));
 	}
 
+	@Test
+	void toStringWhenPermitAllThenGranted() {
+		assertThat(SingleResultAuthorizationManager.permitAll())
+			.hasToString("SingleResultAuthorizationManager[granted=true]");
+	}
+
+	@Test
+	void toStringWhenDenyAllThenNotGranted() {
+		assertThat(SingleResultAuthorizationManager.denyAll())
+			.hasToString("SingleResultAuthorizationManager[granted=false]");
+	}
+
 }

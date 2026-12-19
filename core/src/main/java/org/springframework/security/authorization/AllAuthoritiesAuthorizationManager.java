@@ -159,4 +159,9 @@ public final class AllAuthoritiesAuthorizationManager<T> implements Authorizatio
 		return result;
 	}
 
+	@Override
+	public String toString() {
+		return "AllAuthoritiesAuthorizationManager[authorities=" + this.requiredAuthorities + "]";
+	}
+
 }

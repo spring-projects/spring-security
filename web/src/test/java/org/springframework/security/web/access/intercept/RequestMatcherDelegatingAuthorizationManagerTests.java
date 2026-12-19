@@ -401,4 +401,16 @@ public class RequestMatcherDelegatingAuthorizationManagerTests {
 		assertThat(decision.isGranted()).isFalse();
 	}
 
+	@Test
+	public void toStringWhenMultipleMappingsThenListsRulesInOrder() {
+		RequestMatcherDelegatingAuthorizationManager manager = RequestMatcherDelegatingAuthorizationManager.builder()
+			.add(pathPattern("/public/**"), SingleResultAuthorizationManager.permitAll())
+			.anyRequest()
+			.authenticated()
+			.build();
+		assertThat(manager).hasToString("RequestMatcherDelegatingAuthorizationManager[mappings=["
+				+ pathPattern("/public/**") + " -> SingleResultAuthorizationManager[granted=true], "
+				+ "any request -> AuthenticatedAuthorizationManager[authenticated]]]");
+	}
+
 }

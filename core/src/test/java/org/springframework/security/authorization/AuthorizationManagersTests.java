@@ -239,4 +239,28 @@ class AuthorizationManagersTests {
 		assertThat(decision.isGranted()).isFalse();
 	}
 
+	@Test
+	void toStringWhenAnyOfThenIncludesManagers() {
+		AuthorizationManager<Object> composed = AuthorizationManagers
+			.anyOf(SingleResultAuthorizationManager.permitAll(), AuthenticatedAuthorizationManager.authenticated());
+		assertThat(composed).hasToString("AnyOfAuthorizationManager[managers=["
+				+ "SingleResultAuthorizationManager[granted=true], AuthenticatedAuthorizationManager[authenticated]]]");
+	}
+
+	@Test
+	void toStringWhenAllOfThenIncludesManagers() {
+		AuthorizationManager<Object> composed = AuthorizationManagers
+			.allOf(SingleResultAuthorizationManager.permitAll(), AuthenticatedAuthorizationManager.authenticated());
+		assertThat(composed).hasToString("AllOfAuthorizationManager[managers=["
+				+ "SingleResultAuthorizationManager[granted=true], AuthenticatedAuthorizationManager[authenticated]]]");
+	}
+
+	@Test
+	void toStringWhenNotThenIncludesManager() {
+		AuthorizationManager<Object> negated = AuthorizationManagers
+			.not(AuthenticatedAuthorizationManager.authenticated());
+		assertThat(negated)
+			.hasToString("NotAuthorizationManager[manager=AuthenticatedAuthorizationManager[authenticated]]");
+	}
+
 }

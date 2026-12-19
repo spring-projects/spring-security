@@ -156,4 +156,16 @@ public class AuthenticatedAuthorizationManagerTests {
 		assertThat(manager.authorize(authentication, object).isGranted()).isFalse();
 	}
 
+	@Test
+	public void toStringWhenFactoryMethodThenDescribesStrategy() {
+		assertThat(AuthenticatedAuthorizationManager.authenticated())
+			.hasToString("AuthenticatedAuthorizationManager[authenticated]");
+		assertThat(AuthenticatedAuthorizationManager.fullyAuthenticated())
+			.hasToString("AuthenticatedAuthorizationManager[fullyAuthenticated]");
+		assertThat(AuthenticatedAuthorizationManager.rememberMe())
+			.hasToString("AuthenticatedAuthorizationManager[rememberMe]");
+		assertThat(AuthenticatedAuthorizationManager.anonymous())
+			.hasToString("AuthenticatedAuthorizationManager[anonymous]");
+	}
+
 }
