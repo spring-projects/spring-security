@@ -30,6 +30,7 @@ import java.util.function.Consumer;
 
 import org.jspecify.annotations.Nullable;
 
+import org.springframework.security.crypto.codec.Utf8;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
@@ -165,7 +166,7 @@ public class OAuth2Authorization implements Serializable {
 		Assert.hasText(tokenValue, "tokenValue cannot be empty");
 		Assert.notNull(this.tokens, "tokens cannot be null");
 		for (Token<?> token : this.tokens.values()) {
-			if (token.getToken().getTokenValue().equals(tokenValue)) {
+			if (Utf8.isEqual(token.getToken().getTokenValue(), tokenValue)) {
 				return (Token<T>) token;
 			}
 		}
