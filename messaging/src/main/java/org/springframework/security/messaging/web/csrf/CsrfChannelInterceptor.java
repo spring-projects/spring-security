@@ -23,6 +23,7 @@ import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessageType;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.security.crypto.codec.Utf8;
 import org.springframework.security.messaging.util.matcher.MessageMatcher;
 import org.springframework.security.messaging.util.matcher.SimpMessageTypeMatcher;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -54,7 +55,7 @@ public final class CsrfChannelInterceptor implements ChannelInterceptor {
 		}
 		String actualTokenValue = SimpMessageHeaderAccessor.wrap(message)
 			.getFirstNativeHeader(expectedToken.getHeaderName());
-		boolean csrfCheckPassed = expectedToken.getToken().equals(actualTokenValue);
+		boolean csrfCheckPassed = Utf8.isEqual(expectedToken.getToken(), actualTokenValue);
 		if (!csrfCheckPassed) {
 			throw new InvalidCsrfTokenException(expectedToken, actualTokenValue);
 		}
