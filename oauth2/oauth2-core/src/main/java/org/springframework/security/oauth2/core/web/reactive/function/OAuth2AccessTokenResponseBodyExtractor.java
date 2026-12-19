@@ -115,6 +115,9 @@ class OAuth2AccessTokenResponseBodyExtractor
 		if (OAuth2AccessToken.TokenType.BEARER.getValue().equalsIgnoreCase(accessToken.getType().getValue())) {
 			accessTokenType = OAuth2AccessToken.TokenType.BEARER;
 		}
+		else if (OAuth2AccessToken.TokenType.DPOP.getValue().equalsIgnoreCase(accessToken.getType().getValue())) {
+			accessTokenType = OAuth2AccessToken.TokenType.DPOP;
+		}
 		long expiresIn = accessToken.getLifetime();
 		Set<String> scopes = (accessToken.getScope() != null)
 				? new LinkedHashSet<>(accessToken.getScope().toStringList()) : Collections.emptySet();
