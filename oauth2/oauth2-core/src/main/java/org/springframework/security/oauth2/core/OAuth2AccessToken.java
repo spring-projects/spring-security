@@ -20,6 +20,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
@@ -149,7 +150,7 @@ public class OAuth2AccessToken extends AbstractOAuth2Token {
 
 		@Override
 		public int hashCode() {
-			return this.getValue().hashCode();
+			return this.getValue().toLowerCase(Locale.ROOT).hashCode();
 		}
 
 	}
