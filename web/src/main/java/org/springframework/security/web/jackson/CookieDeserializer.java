@@ -39,7 +39,7 @@ class CookieDeserializer extends ValueDeserializer<Cookie> {
 		JsonNode pathNode = readJsonNode(jsonNode, "path");
 		cookie.setPath((pathNode.isMissingNode()) ? null : pathNode.stringValue());
 		JsonNode attributes = readJsonNode(jsonNode, "attributes");
-		cookie.setHttpOnly(readJsonNode(attributes, "HttpOnly") != null);
+		cookie.setHttpOnly(!readJsonNode(attributes, "HttpOnly").isMissingNode());
 		return cookie;
 	}
 
