@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimAccessor;
+import org.springframework.security.oauth2.client.oidc.authentication.logout.LogoutTokenClaimNames;
 import org.springframework.security.oauth2.client.oidc.authentication.logout.OidcLogoutToken;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.util.Assert;
+import org.springframework.util.StringUtils;
 
 /**
  * A {@link OAuth2TokenValidator} that validates OIDC Logout Token claims in conformance
@@ -57,7 +59,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 		Collection<OAuth2Error> errors = new ArrayList<>();
 
 		LogoutTokenClaimAccessor logoutClaims = jwt::getClaims;
-		Map<String, Object> events = logoutClaims.getEvents();
+		Map<String, Object> events = logoutClaims.getClaimAsMap(LogoutTokenClaimNames.EVENTS);
 		if (events == null) {
 			errors.add(invalidLogoutToken("events claim must not be null"));
 		}
@@ -65,7 +67,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 			errors.add(invalidLogoutToken("events claim map must contain \"" + BACK_CHANNEL_LOGOUT_EVENT + "\" key"));
 		}
 
-		String issuer = logoutClaims.getIssuer().toExternalForm();
+		String issuer = logoutClaims.getClaimAsString(LogoutTokenClaimNames.ISS);
 		if (issuer == null) {
 			errors.add(invalidLogoutToken("iss claim must not be null"));
 		}
@@ -74,7 +76,7 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 					"iss claim value must match `ClientRegistration#getProviderDetails#getIssuerUri`"));
 		}
 
-		List<String> audience = logoutClaims.getAudience();
+		List<String> audience = logoutClaims.getClaimAsStringList(LogoutTokenClaimNames.AUD);
 		if (audience == null) {
 			errors.add(invalidLogoutToken("aud claim must not be null"));
 		}
@@ -87,9 +89,12 @@ final class OidcBackChannelLogoutTokenValidator implements OAuth2TokenValidator<
 			errors.add(invalidLogoutToken("iat claim must not be null"));
 		}
 
-		String jwtId = logoutClaims.getId();
+		String jwtId = logoutClaims.getClaimAsString(LogoutTokenClaimNames.JTI);
 		if (jwtId == null) {
 			errors.add(invalidLogoutToken("jti claim must not be null"));
+		}
+		else if (!StringUtils.hasText(jwtId)) {
+			errors.add(invalidLogoutToken("jti claim must not be empty"));
 		}
 
 		if (logoutClaims.getSubject() == null && logoutClaims.getSessionId() == null) {
