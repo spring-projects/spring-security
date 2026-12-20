@@ -5,7 +5,7 @@
 
 Spring Boot brings full auto-configuration capabilities for OAuth 2.0 Login.
 
-This section shows how to configure the {gh-samples-url}/boot/oauth2login-webflux[*OAuth 2.0 Login WebFlux sample*] by using _Google_ as the _Authentication Provider_ and covers the following topics:
+This section shows how to configure the {gh-samples-url}/reactive/webflux/java/oauth2/login[*OAuth 2.0 Login WebFlux sample*] by using _Google_ as the _Authentication Provider_ and covers the following topics:
 
 * <<webflux-oauth2-login-sample-setup>>
 * <<webflux-oauth2-login-sample-redirect>>
@@ -33,7 +33,7 @@ After completing the "`Obtain OAuth 2.0 credentials`" instructions, you should h
 
 The redirect URI is the path in the application that the end-user's user-agent is redirected back to after they have authenticated with Google and have been granted access to the OAuth Client (<<webflux-oauth2-login-sample-setup,created in the previous step>>) on the consent page.
 
-In the "`Set a redirect URI`" sub-section, ensure that the *Authorized redirect URIs* field is set to `http://localhost:8080/login/oauth2/code/google`.
+In the "`Set a redirect URI`" sub-section, ensure that the *Authorized redirect URIs* field is set to `+http://127.0.0.1:8080/login/oauth2/code/google+`.
 
 [TIP]
 ====
