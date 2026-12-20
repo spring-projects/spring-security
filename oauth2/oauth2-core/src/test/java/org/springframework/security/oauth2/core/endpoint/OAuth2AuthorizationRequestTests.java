@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  *
  * @author Luander Ribeiro
  * @author Joe Grandja
+ * @author Michael Wirth
  */
 public class OAuth2AuthorizationRequestTests {
 
@@ -215,7 +216,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isEqualTo("https://provider.com/oauth2/authorize?"
 				+ "response_type=code&client_id=client-id&" + "scope=scope1%20scope2&state=state&"
-				+ "redirect_uri=https://example.com&param1=value1&param2=value2");
+				+ "redirect_uri=https%3A%2F%2Fexample.com&param1=value1&param2=value2");
 	}
 
 	@Test
@@ -277,7 +278,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isEqualTo("https://provider.com/oauth2/authorize?"
 				+ "param1=value1&param2=value2&" + "response_type=code&client_id=client-id&state=state&"
-				+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id");
+				+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id");
 	}
 
 	@Test
@@ -290,7 +291,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isEqualTo("https://provider.com/oauth2/authorize?"
 				+ "claims=%7B%22userinfo%22%3A%7B%22email_verified%22%3A%7B%22essential%22%3Atrue%7D%7D%7D&"
 				+ "response_type=code&client_id=client-id&state=state&"
-				+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id");
+				+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id");
 	}
 
 	@Test
@@ -305,7 +306,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isEqualTo(
 				"https://example.com/login/oauth/authorize?" + "response_type=code&client_id=client-id&state=state&"
-						+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id&"
+						+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id&"
 						+ "item%20amount=19.95%E2%82%AC&%C3%A2ge=4%C2%BD&item%20name=H%C3%85M%C3%96");
 	}
 
@@ -320,7 +321,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.isEqualTo("https://example.com/login/oauth/authorize?response_type=code&client_id=client-id&state=state&"
-					+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id&"
+					+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "item1=1&item1=2&item2=value2");
 	}
 
@@ -335,7 +336,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.isEqualTo("https://example.com/login/oauth/authorize?response_type=code&client_id=client-id&state=state&"
-					+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id&"
+					+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "item1=1&item1=2&item2=value2");
 	}
 
@@ -350,8 +351,35 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(authorizationRequest.getAuthorizationRequestUri()).isNotNull();
 		assertThat(authorizationRequest.getAuthorizationRequestUri())
 			.isEqualTo("https://example.com/login/oauth/authorize?response_type=code&client_id=client-id&state=state&"
-					+ "redirect_uri=https://example.com/authorize/oauth2/code/registration-id&"
+					+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id&"
 					+ "item1=null&item2=value2");
+	}
+
+	// gh-20218
+	@Test
+	public void buildWhenAdditionalParameterContainsPlusThenPlusIsEncoded() {
+		OAuth2AuthorizationRequest authorizationRequest = TestOAuth2AuthorizationRequests.request()
+			.additionalParameters(Map.of("login_hint", "john+doe@example.com"))
+			.build();
+		assertThat(authorizationRequest.getAuthorizationRequestUri())
+			.isEqualTo("https://example.com/login/oauth/authorize?response_type=code&client_id=client-id&state=state&"
+					+ "redirect_uri=https%3A%2F%2Fexample.com%2Fauthorize%2Foauth2%2Fcode%2Fregistration-id&"
+					+ "login_hint=john%2Bdoe%40example.com");
+	}
+
+	// gh-20218
+	@Test
+	public void buildWhenParametersContainReservedCharactersThenFormUrlEncoded() {
+		OAuth2AuthorizationRequest authorizationRequest = TestOAuth2AuthorizationRequests.request()
+			.scope("read:user", "write:user")
+			.redirectUri("https://example.com/callback?client=a/b")
+			.additionalParameters(Map.of("resource", "https://api.example.com/v1?x=1&y=2"))
+			.build();
+		assertThat(authorizationRequest.getAuthorizationRequestUri())
+			.isEqualTo("https://example.com/login/oauth/authorize?response_type=code&client_id=client-id&"
+					+ "scope=read%3Auser%20write%3Auser&state=state&"
+					+ "redirect_uri=https%3A%2F%2Fexample.com%2Fcallback%3Fclient%3Da%2Fb&"
+					+ "resource=https%3A%2F%2Fapi.example.com%2Fv1%3Fx%3D1%26y%3D2");
 	}
 
 	@Test
@@ -410,7 +438,7 @@ public class OAuth2AuthorizationRequestTests {
 		assertThat(oidcAuthorizationRequest.getAuthorizationRequestUri())
 			.isEqualTo("https://provider.com/oauth2/authorize?" + "response_type=code&client_id=client-id&"
 					+ "scope=scope1%20scope2&state=state&"
-					+ "redirect_uri=https://example.com&param1=value1&param2=value2&nonce=nonce1234");
+					+ "redirect_uri=https%3A%2F%2Fexample.com&param1=value1&param2=value2&nonce=nonce1234");
 	}
 
 }
