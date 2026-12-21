@@ -214,7 +214,8 @@ public class EnableWebFluxSecurityTests {
 				.expectStatus().isOk();
 		// @formatter:on
 		ReactiveUserDetailsService users = this.spring.getContext().getBean(ReactiveUserDetailsService.class);
-		assertThat(users.findByUsername("user").block().getPassword()).startsWith("{bcrypt}");
+		assertThat(users.findByUsername("user").block().getPassword())
+			.startsWith("{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$");
 	}
 
 	@Test

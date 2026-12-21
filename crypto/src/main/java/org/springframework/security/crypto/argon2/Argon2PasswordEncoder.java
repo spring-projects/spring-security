@@ -45,6 +45,11 @@ public class Argon2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 
 	private static final int DEFAULT_ITERATIONS = 2;
 
+	/**
+	 * OWASP Argon2id minimum memory cost, in kibibytes (19 MiB).
+	 */
+	private static final int OWASP_ARGON2ID_MEMORY_KIB = 19 * 1024;
+
 	private final Log logger = LogFactory.getLog(getClass());
 
 	private final int hashLength;
@@ -78,7 +83,7 @@ public class Argon2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 	 * of 32 bytes, parallelism of 1, memory cost of {@code 1 << 12} and 3 iterations.
 	 * @return the {@link Argon2PasswordEncoder}
 	 * @since 5.8
-	 * @deprecated Use {@link #defaultsForSpringSecurity_v5_8()} instead
+	 * @deprecated Use {@link #defaultsForSpringSecurity_v7_3()} instead
 	 */
 	@Deprecated
 	public static Argon2PasswordEncoder defaultsForSpringSecurity_v5_2() {
@@ -90,10 +95,30 @@ public class Argon2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 	 * of 32 bytes, parallelism of 1, memory cost of {@code 1 << 14} and 2 iterations.
 	 * @return the {@link Argon2PasswordEncoder}
 	 * @since 5.8
+	 * @deprecated Use {@link #defaultsForSpringSecurity_v7_3()} instead
 	 */
+	@Deprecated
 	public static Argon2PasswordEncoder defaultsForSpringSecurity_v5_8() {
 		return new Argon2PasswordEncoder(DEFAULT_SALT_LENGTH, DEFAULT_HASH_LENGTH, DEFAULT_PARALLELISM, DEFAULT_MEMORY,
 				DEFAULT_ITERATIONS);
+	}
+
+	/**
+	 * Constructs an Argon2 password encoder with a salt length of 16 bytes, a hash length
+	 * of 32 bytes, parallelism of 1, memory cost of 19 MiB ({@code 19456} KiB) and 2
+	 * iterations.
+	 * <p>
+	 * These are the <a href=
+	 * "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html#argon2id">OWASP</a>
+	 * recommended minimum Argon2id parameters. {@code PasswordEncoderFactories} uses this
+	 * parameter set when encoding new passwords. The hash is Argon2id.
+	 * </p>
+	 * @return the {@link Argon2PasswordEncoder}
+	 * @since 7.3
+	 */
+	public static Argon2PasswordEncoder defaultsForSpringSecurity_v7_3() {
+		return new Argon2PasswordEncoder(DEFAULT_SALT_LENGTH, DEFAULT_HASH_LENGTH, DEFAULT_PARALLELISM,
+				OWASP_ARGON2ID_MEMORY_KIB, DEFAULT_ITERATIONS);
 	}
 
 	@Override

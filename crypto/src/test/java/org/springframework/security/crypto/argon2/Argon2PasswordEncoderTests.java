@@ -122,6 +122,7 @@ public class Argon2PasswordEncoderTests extends AbstractPasswordEncoderValidatio
 	}
 
 	@Test
+	@SuppressWarnings("deprecation")
 	public void encodedNonNullPasswordWhenUsingPredictableSaltWithDefaultsForSpringSecurity_v5_8ThenEqualTestHash()
 			throws Exception {
 		setEncoder(Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8());
@@ -129,6 +130,34 @@ public class Argon2PasswordEncoderTests extends AbstractPasswordEncoderValidatio
 		String hash = getEncoder().encode("sometestpassword");
 		assertThat(hash).isEqualTo(
 				"$argon2id$v=19$m=16384,t=2,p=1$QUFBQUFBQUFBQUFBQUFBQQ$zGt5MiNPSUOo4/7jBcJMayCPfcsLJ4c0WUxhwGDIYPw");
+	}
+
+	@Test
+	public void encodedNonNullPasswordWhenUsingPredictableSaltWithDefaultsForSpringSecurity_v7_3ThenEqualTestHash()
+			throws Exception {
+		setEncoder(Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3());
+		injectPredictableSaltGen();
+		String hash = getEncoder().encode("sometestpassword");
+		assertThat(hash).isEqualTo(
+				"$argon2id$v=19$m=19456,t=2,p=1$QUFBQUFBQUFBQUFBQUFBQQ$BbkZfEEdDyApvBsRC11xaIKLOPek5yqCIYJkHbRNIzQ");
+	}
+
+	@Test
+	@SuppressWarnings("deprecation")
+	public void upgradeEncodingWhenV5_8HashAndV7_3EncoderThenTrue() {
+		Argon2PasswordEncoder oldEncoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+		Argon2PasswordEncoder newEncoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3();
+		String hash = oldEncoder.encode("password");
+		assertThat(newEncoder.matches("password", hash)).isTrue();
+		assertThat(newEncoder.upgradeEncoding(hash)).isTrue();
+	}
+
+	@Test
+	public void upgradeEncodingWhenV7_3HashAndV7_3EncoderThenFalse() {
+		Argon2PasswordEncoder encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3();
+		String hash = encoder.encode("password");
+		assertThat(encoder.matches("password", hash)).isTrue();
+		assertThat(encoder.upgradeEncoding(hash)).isFalse();
 	}
 
 	@Test

@@ -12,7 +12,12 @@ import org.springframework.lang.Contract;
 /**
  * Service interface for encoding passwords.
  *
- * The preferred implementation is {@code BCryptPasswordEncoder}.
+ * The preferred implementation is
+ * {@link org.springframework.security.crypto.argon2.Argon2PasswordEncoder}. For
+ * applications, use
+ * {@link org.springframework.security.crypto.factory.PasswordEncoderFactories#createDelegatingPasswordEncoder()}
+ * so that new passwords are encoded with the current algorithm and existing hashes can
+ * still be verified.
  *
  * @author Keith Donald
  * @author Rob Winch

@@ -229,7 +229,7 @@ public class User implements UserDetails, CredentialsContainer {
 	 *     .password("password")
 	 *     .roles("USER")
 	 *     .build();
-	 * // outputs {bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG
+	 * // outputs {argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$/o2RXQWEBGirsYdTJXZ88g$W0x4/B56PZKqdfjG2+4M87y/c7h2Hw6A+/ACqy4EBSE
 	 * System.out.println(user.getPassword());
 	 * </code> </pre>
 	 *
@@ -247,7 +247,7 @@ public class User implements UserDetails, CredentialsContainer {
 	 * <pre>
 	 * <code>
 	 * PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
-	 * // outputs {bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG
+	 * // outputs {argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$/o2RXQWEBGirsYdTJXZ88g$W0x4/B56PZKqdfjG2+4M87y/c7h2Hw6A+/ACqy4EBSE
 	 * // remember the password that is printed out and use in the next step
 	 * System.out.println(encoder.encode("password"));
 	 * </code> </pre>
@@ -255,7 +255,7 @@ public class User implements UserDetails, CredentialsContainer {
 	 * <pre>
 	 * <code>
 	 * UserDetails user = User.withUsername("user")
-	 *     .password("{bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG")
+	 *     .password("{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$/o2RXQWEBGirsYdTJXZ88g$W0x4/B56PZKqdfjG2+4M87y/c7h2Hw6A+/ACqy4EBSE")
 	 *     .roles("USER")
 	 *     .build();
 	 * </code> </pre>

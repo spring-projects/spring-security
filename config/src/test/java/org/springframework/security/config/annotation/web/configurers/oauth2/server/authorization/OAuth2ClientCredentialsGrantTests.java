@@ -284,7 +284,8 @@ public class OAuth2ClientCredentialsGrantTests {
 		verify(jwtCustomizer).customize(any());
 		RegisteredClient updatedRegisteredClient = this.registeredClientRepository
 			.findByClientId(registeredClient.getClientId());
-		assertThat(updatedRegisteredClient.getClientSecret()).startsWith("{bcrypt}");
+		assertThat(updatedRegisteredClient.getClientSecret())
+			.startsWith("{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$");
 	}
 
 	@Test

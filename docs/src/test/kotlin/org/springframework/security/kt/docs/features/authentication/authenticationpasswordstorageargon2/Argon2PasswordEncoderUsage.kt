@@ -12,7 +12,7 @@ class Argon2PasswordEncoderUsage {
     fun testArgon2PasswordEncoder() {
         // tag::argon2PasswordEncoder[]
         // Create an encoder with all the defaults
-        val encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()
+        val encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3()
         val result: String? = encoder.encode("myPassword")
         assertTrue(encoder.matches("myPassword", result))
         // end::argon2PasswordEncoder[]

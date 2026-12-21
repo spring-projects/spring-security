@@ -81,7 +81,7 @@ public class RegisteredClient implements Serializable {
 <1> `id`: The ID that uniquely identifies the `RegisteredClient`.
 <2> `clientId`: The client identifier.
 <3> `clientIdIssuedAt`: The time at which the client identifier was issued.
-<4> `clientSecret`: The client's secret. The value should be encoded using Spring Security's xref:features/authentication/password-storage.adoc#authentication-password-storage-dpe[PasswordEncoder].
+<4> `clientSecret`: The client's secret. The value should be encoded using Spring Security's xref:features/authentication/password-storage.adoc#authentication-password-storage-dpe[PasswordEncoder]. `ClientSecretAuthenticationProvider`, `OAuth2ClientRegistrationAuthenticationProvider`, and `OidcClientRegistrationAuthenticationProvider` default to `PasswordEncoderFactories.createDelegatingPasswordEncoder()`, which encodes new secrets with Argon2id (`{argon2@SpringSecurity_v7_3}`). Existing `bcrypt`, `argon2`, and `noop` secrets still match and are upgraded to Argon2id after a successful authentication.
 <5> `clientSecretExpiresAt`: The time at which the client secret expires.
 <6> `clientName`: A descriptive name used for the client. The name may be used in certain scenarios, such as when displaying the client name in the consent page.
 <7> `clientAuthenticationMethods`: The authentication method(s) that the client may use. The supported values are `client_secret_basic`, `client_secret_post`, https://datatracker.ietf.org/doc/html/rfc7523[`private_key_jwt`], `client_secret_jwt`, and `none` https://datatracker.ietf.org/doc/html/rfc7636[(public clients)].
