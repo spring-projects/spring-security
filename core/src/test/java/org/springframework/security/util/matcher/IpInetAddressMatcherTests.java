@@ -32,6 +32,12 @@ class IpInetAddressMatcherTests {
 	}
 
 	@Test
+	void constructorWhenNegativeBitmaskThenThrowsIllegalArgumentException() {
+		assertThatIllegalArgumentException().isThrownBy(() -> new IpInetAddressMatcher("192.168.1.0/-8"))
+			.withMessage("Bitmask of length -8 cannot be negative");
+	}
+
+	@Test
 	void constructorWhenHostnameThenThrowsIllegalArgumentException() {
 		assertThatIllegalArgumentException().isThrownBy(() -> new IpInetAddressMatcher("example.com"))
 			.withMessageContaining("doesn't look like an IP Address");

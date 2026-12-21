@@ -48,6 +48,7 @@ final class IpInetAddressMatcher implements InetAddressMatcher {
 			String[] parts = Objects.requireNonNull(StringUtils.split(ipAddress, "/"));
 			requiredAddress = parts[0];
 			nMaskBits = Integer.parseInt(parts[1]);
+			Assert.isTrue(nMaskBits >= 0, () -> String.format("Bitmask of length %d cannot be negative", nMaskBits));
 		}
 		else {
 			requiredAddress = ipAddress;
