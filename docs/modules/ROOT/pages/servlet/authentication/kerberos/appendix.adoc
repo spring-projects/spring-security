@@ -200,7 +200,7 @@ This was tested using `Windows Server 2012 R2`
 [TIP]
 ====
 Internet is full of good articles and videos how to setup Windows AD
-but these two are quite usefull
+but these two are quite useful
 https://www.rackspace.com/knowledge_center/article/installing-active-directory-on-windows-server-2012[Rackspace] and
 https://social.technet.microsoft.com/wiki/contents/articles/12370.windows-server-2012-set-up-your-first-domain-controller-step-by-step.aspx[Microsoft
 Technet].
@@ -322,7 +322,7 @@ with tomcat running on Linux. Lets try to use that to authenticate
 with Windows AD.
 
 You can have a dedicated config file which usually can be used with
-native Linux commands and JVMs via system propertys.
+native Linux commands and JVMs via system properties.
 
 [source,text]
 ----
@@ -467,7 +467,7 @@ Complete following steps to ensure that your Internet Explorer browser
 is enabled to perform Spnego authentication.
 
 - Open Internet Explorer.
-- Click *Tools > Intenet Options > Security* tab.
+- Click *Tools > Internet Options > Security* tab.
 - In *Local intranet* section make sure your server is trusted by i.e.
   adding it into a list.
 

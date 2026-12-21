@@ -416,7 +416,7 @@ provider.setResponseValidator(responseValidator);
 
 [TIP]
 ====
-OpenSAML performs `Asssertion#InResponseTo` validation in its `BearerSubjectConfirmationValidator` class, which is configurable using <<_performing_additional_assertion_validation, setAssertionValidator>>.
+OpenSAML performs `Assertion#InResponseTo` validation in its `BearerSubjectConfirmationValidator` class, which is configurable using <<_performing_additional_assertion_validation, setAssertionValidator>>.
 ====
 
 == Performing Additional Assertion Validation

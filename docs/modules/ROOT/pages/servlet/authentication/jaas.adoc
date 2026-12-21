@@ -43,7 +43,7 @@ The `AbstractJaasAuthenticationProvider` obtains the JAAS principals by first su
 A call to `LoginContext.getSubject().getPrincipals()` is made, with each resulting principal passed to each `AuthorityGranter` defined against the `AbstractJaasAuthenticationProvider.setAuthorityGranters(List)` property.
 
 Spring Security does not include any production `AuthorityGranter` instances, given that every JAAS principal has an implementation-specific meaning.
-However, Spring Security does issue the `FACTOR_PASSWORD` authority by default when authentication suceeds.
+However, Spring Security does issue the `FACTOR_PASSWORD` authority by default when authentication succeeds.
 
 [TIP]
 ====
