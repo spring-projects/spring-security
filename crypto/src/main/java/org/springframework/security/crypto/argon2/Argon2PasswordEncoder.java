@@ -56,10 +56,11 @@ public class Argon2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 	/**
 	 * Default maximum number of concurrent Argon2 computations used by
 	 * {@link #defaultsForSpringSecurity_v7_3()}. Each computation with those parameters
-	 * allocates about 19 MiB, so the cap bounds peak memory when many logins run at once.
+	 * allocates about 19 MiB, so a limit of 10 bounds peak Argon2 memory near 190 MiB
+	 * when many logins run at once.
 	 * @since 7.3
 	 */
-	public static final int DEFAULT_CONCURRENCY_LIMIT = 4;
+	public static final int DEFAULT_CONCURRENCY_LIMIT = 10;
 
 	private final Log logger = LogFactory.getLog(getClass());
 

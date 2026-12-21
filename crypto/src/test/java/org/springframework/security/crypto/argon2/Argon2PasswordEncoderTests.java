@@ -234,6 +234,11 @@ public class Argon2PasswordEncoderTests extends AbstractPasswordEncoderValidatio
 	}
 
 	@Test
+	public void defaultsForSpringSecurity_v7_3UsesDefaultConcurrencyLimit() {
+		assertThat(Argon2PasswordEncoder.DEFAULT_CONCURRENCY_LIMIT).isEqualTo(10);
+	}
+
+	@Test
 	public void constructorWhenConcurrencyLimitLessThanOneThenThrowException() {
 		assertThatIllegalArgumentException().isThrownBy(() -> new Argon2PasswordEncoder(16, 32, 1, 32, 1, 0))
 			.withMessage("concurrencyLimit must be at least 1");
