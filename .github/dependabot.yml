@@ -1,11 +1,12 @@
+# This file is rendered into .github/dependabot.yml by the Update Dependabot workflow
+# (spring-io/github-actions/update-dependabot). Do not edit .github/dependabot.yml by hand;
+# edit this spec instead.
 version: 2
 registries:
   shibboleth:
     type: maven-repository
     url: https://build.shibboleth.net/maven/releases
 updates:
-
-  # 7.0.x
   - package-ecosystem: gradle
     target-branch: 7.0.x
     directory: /
@@ -20,8 +21,6 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
-      - dependency-name: com.webauthn4j:webauthn4j-core
-      - dependency-name: io.spring.nullability:*
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -59,8 +58,6 @@ updates:
       - 'type: task'
       - 'type: dependency-upgrade'
       - 'in: build'
-
-  # 7.1.x
   - package-ecosystem: gradle
     target-branch: 7.1.x
     directory: /
@@ -75,9 +72,6 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
-      - dependency-name: org.apereo.cas.client:cas-client-core
-        update-types:
-          - version-update:semver-minor
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -115,8 +109,6 @@ updates:
       - 'type: task'
       - 'type: dependency-upgrade'
       - 'in: build'
-
-  # 7.2.x
   - package-ecosystem: gradle
     target-branch: 7.2.x
     directory: /
@@ -131,9 +123,6 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
-      - dependency-name: org.apereo.cas.client:cas-client-core
-        update-types:
-          - version-update:semver-minor
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -171,8 +160,6 @@ updates:
       - 'type: task'
       - 'type: dependency-upgrade'
       - 'in: build'
-
-  # main
   - package-ecosystem: gradle
     target-branch: main
     directory: /
@@ -187,9 +174,6 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
-      - dependency-name: org.apereo.cas.client:cas-client-core
-        update-types:
-          - version-update:semver-minor
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -227,8 +211,6 @@ updates:
       - 'type: task'
       - 'type: dependency-upgrade'
       - 'in: build'
-
-  # docs-build
   - package-ecosystem: gradle
     target-branch: docs-build
     directory: /
