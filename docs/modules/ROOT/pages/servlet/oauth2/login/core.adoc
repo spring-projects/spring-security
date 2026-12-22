@@ -33,7 +33,7 @@ After completing the "`Obtain OAuth 2.0 credentials`" instructions, you should h
 
 The redirect URI is the path in the application that the end-user's user-agent is redirected back to after they have authenticated with Google and have granted access to the OAuth Client (<<oauth2login-sample-initial-setup,created in the previous step>>) on the Consent page.
 
-In the "`Set a redirect URI`" subsection, ensure that the *Authorized redirect URIs* field is set to `http://localhost:8080/login/oauth2/code/google`.
+In the "`Set a redirect URI`" subsection, ensure that the *Authorized redirect URIs* field is set to `+http://127.0.0.1:8080/login/oauth2/code/google+`.
 
 [TIP]
 ====
