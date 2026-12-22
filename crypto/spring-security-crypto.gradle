@@ -9,7 +9,8 @@ apply plugin: 'io.spring.convention.spring-module'
 dependencies {
 	management platform(project(":spring-security-dependencies"))
 	optional 'org.springframework:spring-core'
-	optional 'org.bouncycastle:bcpkix-jdk18on'
+	// Runtime dependency: the default delegating encoder hashes with Argon2id.
+	implementation 'org.bouncycastle:bcpkix-jdk18on'
 	optional libs.com.password4j.password4j
 
 	testFixturesImplementation "org.assertj:assertj-core"

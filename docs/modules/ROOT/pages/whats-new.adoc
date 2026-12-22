@@ -1,4 +1,17 @@
 [[new]]
 = What's New in Spring Security 7.3
 
-This is a placeholder for updates to Spring Security 7.3
+[[new-password-encoding]]
+== Password Encoding Defaults to Argon2id
+
+`PasswordEncoderFactories.createDelegatingPasswordEncoder()` now encodes new passwords with Argon2id.
+The encoding id is `argon2@SpringSecurity_v7_3`.
+The parameters are the OWASP minimum for Argon2id: 19 MiB of memory, 2 iterations, and parallelism of 1, with a 16-byte salt and a 32-byte hash (`Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3()`).
+That encoder runs at most 10 Argon2 computations at a time, which bounds peak Argon2 memory near 190 MiB when many passwords are hashed or verified together.
+Use `defaultsForSpringSecurity_v7_3(concurrencyLimit)` to choose a different limit.
+Hashes that use an earlier id, including `bcrypt`, `argon2`, and `argon2@SpringSecurity_v5_8`, still match.
+`upgradeEncoding` returns `true` for those older ids, so a successful authentication can store a new Argon2id hash when the application applies password upgrades.
+`spring-security-crypto` now depends on Bouncy Castle (`org.bouncycastle:bcpkix-jdk18on`) at runtime, because the default encoder needs it to hash passwords.
+Password4j remains an optional alternative and is not used by the default encoder.
+
+See xref:features/authentication/password-storage.adoc#authentication-password-storage-argon2[Argon2PasswordEncoder] for details.

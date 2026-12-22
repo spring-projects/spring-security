@@ -19,7 +19,7 @@ class WithDefaultPasswordEncoderUsage {
             .roles("user")
             .build()
         println(user.password)
-        // {bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG
+        // {argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$/o2RXQWEBGirsYdTJXZ88g$W0x4/B56PZKqdfjG2+4M87y/c7h2Hw6A+/ACqy4EBSE
         // end::createSingleUser[]
         return user
     }

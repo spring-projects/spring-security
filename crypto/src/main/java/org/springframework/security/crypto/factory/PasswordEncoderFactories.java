@@ -33,7 +33,10 @@ public final class PasswordEncoderFactories {
 	 * updates should not impact users. The mappings current are:
 	 *
 	 * <ul>
-	 * <li>bcrypt - {@link BCryptPasswordEncoder} (Also used for encoding)</li>
+	 * <li>argon2@SpringSecurity_v7_3 -
+	 * {@link Argon2PasswordEncoder#defaultsForSpringSecurity_v7_3()} (Also used for
+	 * encoding)</li>
+	 * <li>bcrypt - {@link BCryptPasswordEncoder}</li>
 	 * <li>ldap -
 	 * {@link org.springframework.security.crypto.password.LdapShaPasswordEncoder}</li>
 	 * <li>MD4 -
@@ -55,13 +58,24 @@ public final class PasswordEncoderFactories {
 	 * <li>argon2@SpringSecurity_v5_8 -
 	 * {@link Argon2PasswordEncoder#defaultsForSpringSecurity_v5_8()}</li>
 	 * </ul>
+	 *
+	 * Encoding uses Argon2id with the OWASP minimum parameters (19 MiB of memory, 2
+	 * iterations, parallelism 1). Existing hashes for {@code bcrypt}, {@code argon2},
+	 * {@code argon2@SpringSecurity_v5_8}, {@code noop}, and the other ids above still
+	 * match. {@code upgradeEncoding} returns {@code true} when the id is not
+	 * {@code argon2@SpringSecurity_v7_3}, and when an Argon2id hash uses less memory or
+	 * fewer iterations than the current parameters. Bouncy Castle
+	 * ({@code org.bouncycastle:bcpkix-jdk18on}) is required to encode and to match Argon2
+	 * hashes. Matching {@code scrypt} also requires Bouncy Castle. Matching the remaining
+	 * ids does not.
 	 * @return the {@link PasswordEncoder} to use
 	 */
 	@SuppressWarnings("deprecation")
 	public static PasswordEncoder createDelegatingPasswordEncoder() {
-		String encodingId = "bcrypt";
+		String encodingId = "argon2@SpringSecurity_v7_3";
 		Map<String, PasswordEncoder> encoders = new HashMap<>();
-		encoders.put(encodingId, new BCryptPasswordEncoder());
+		encoders.put(encodingId, Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3());
+		encoders.put("bcrypt", new BCryptPasswordEncoder());
 		encoders.put("ldap", new org.springframework.security.crypto.password.LdapShaPasswordEncoder());
 		encoders.put("MD4", new org.springframework.security.crypto.password.Md4PasswordEncoder());
 		encoders.put("MD5", new org.springframework.security.crypto.password.MessageDigestPasswordEncoder("MD5"));

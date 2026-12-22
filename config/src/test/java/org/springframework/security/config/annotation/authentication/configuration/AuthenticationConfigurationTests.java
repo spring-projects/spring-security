@@ -243,7 +243,8 @@ public class AuthenticationConfigurationTests {
 				User.withUserDetails(user).build());
 		given(manager.updatePassword(any(), any())).willReturn(user);
 		am.authenticate(UsernamePasswordAuthenticationToken.unauthenticated("user", "password"));
-		verify(manager).updatePassword(eq(user), startsWith("{bcrypt}"));
+		verify(manager).updatePassword(eq(user),
+				startsWith("{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$"));
 	}
 
 	@Test

@@ -13,7 +13,7 @@ public class Argon2PasswordEncoderUsage {
 	public void testArgon2PasswordEncoder() {
 		// tag::argon2PasswordEncoder[]
 		// Create an encoder with all the defaults
-		Argon2PasswordEncoder encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
+		Argon2PasswordEncoder encoder = Argon2PasswordEncoder.defaultsForSpringSecurity_v7_3();
 		String result = encoder.encode("myPassword");
 		assertTrue(encoder.matches("myPassword", result));
 		// end::argon2PasswordEncoder[]

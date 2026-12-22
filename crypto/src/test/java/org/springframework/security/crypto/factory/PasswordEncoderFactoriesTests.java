@@ -7,6 +7,7 @@ package org.springframework.security.crypto.factory;
 
 import org.junit.jupiter.api.Test;
 
+import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,10 +23,11 @@ public class PasswordEncoderFactoriesTests {
 	private String rawPassword = "password";
 
 	@Test
-	public void encodeWhenDefaultThenBCryptUsed() {
+	public void encodeWhenDefaultThenArgon2SpringSecurity_v7_3Used() {
 		String encodedPassword = this.encoder.encode(this.rawPassword);
-		assertThat(encodedPassword).startsWith("{bcrypt}");
+		assertThat(encodedPassword).startsWith("{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$");
 		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isFalse();
 	}
 
 	@Test
@@ -110,6 +112,49 @@ public class PasswordEncoderFactoriesTests {
 	public void matchesWhenArgon2SpringSecurity_v5_8ThenWorks() {
 		String encodedPassword = "{argon2@SpringSecurity_v5_8}$argon2id$v=19$m=16384,t=2,p=1$v7fN5p91BQbdbA2HfdSPRg$MULpa02CO/6FKfqwuerCFvS7OhMxGFCKUOoWfzt86Rc";
 		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+	}
+
+	@Test
+	public void matchesWhenArgon2SpringSecurity_v7_3ThenWorks() {
+		String encodedPassword = "{argon2@SpringSecurity_v7_3}$argon2id$v=19$m=19456,t=2,p=1$/o2RXQWEBGirsYdTJXZ88g$W0x4/B56PZKqdfjG2+4M87y/c7h2Hw6A+/ACqy4EBSE";
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isFalse();
+	}
+
+	@Test
+	public void upgradeEncodingWhenBCryptThenTrueAndStillMatches() {
+		String encodedPassword = "{bcrypt}$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG";
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isTrue();
+	}
+
+	@Test
+	public void upgradeEncodingWhenNoopThenTrueAndStillMatches() {
+		String encodedPassword = "{noop}password";
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isTrue();
+	}
+
+	@Test
+	public void upgradeEncodingWhenArgon2ThenTrueAndStillMatches() {
+		String encodedPassword = "{argon2}$argon2d$v=19$m=1024,t=1,p=1$c29tZXNhbHQ$Li5eBf5XrCz0cuzQRe9oflYqmA/VAzmzichw4ZYrvEU";
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isTrue();
+	}
+
+	@Test
+	public void upgradeEncodingWhenArgon2SpringSecurity_v5_8ThenTrueAndStillMatches() {
+		String encodedPassword = "{argon2@SpringSecurity_v5_8}$argon2id$v=19$m=16384,t=2,p=1$v7fN5p91BQbdbA2HfdSPRg$MULpa02CO/6FKfqwuerCFvS7OhMxGFCKUOoWfzt86Rc";
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isTrue();
+	}
+
+	@Test
+	public void upgradeEncodingWhenSameIdAndLowerMemoryThenTrue() {
+		String weaker = new Argon2PasswordEncoder(16, 32, 1, 1 << 12, 2).encode(this.rawPassword);
+		String encodedPassword = "{argon2@SpringSecurity_v7_3}" + weaker;
+		assertThat(this.encoder.matches(this.rawPassword, encodedPassword)).isTrue();
+		assertThat(this.encoder.upgradeEncoding(encodedPassword)).isTrue();
 	}
 
 }
