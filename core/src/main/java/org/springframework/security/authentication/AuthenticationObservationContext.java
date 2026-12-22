@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.authentication;
@@ -23,7 +12,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.util.Assert;
 
 /**
- * An {@link Observation.Context} used during authentications
+ * An {@link Observation.Context} used during authentications.
  *
  * @author Josh Cummings
  * @since 6.0
@@ -37,7 +26,7 @@ public class AuthenticationObservationContext extends Observation.Context {
 	private @Nullable Authentication authenticationResult;
 
 	/**
-	 * Get the {@link Authentication} request that was observed
+	 * Get the {@link Authentication} request that was observed.
 	 * @return the observed {@link Authentication} request
 	 */
 	public @Nullable Authentication getAuthenticationRequest() {
@@ -45,7 +34,7 @@ public class AuthenticationObservationContext extends Observation.Context {
 	}
 
 	/**
-	 * Set the {@link Authentication} request that was observed
+	 * Set the {@link Authentication} request that was observed.
 	 * @param authenticationRequest the observed {@link Authentication} request
 	 */
 	public void setAuthenticationRequest(Authentication authenticationRequest) {
@@ -66,7 +55,7 @@ public class AuthenticationObservationContext extends Observation.Context {
 	}
 
 	/**
-	 * Set the {@link Authentication} result that was observed
+	 * Set the {@link Authentication} result that was observed.
 	 * @param authenticationResult the observed {@link Authentication} result
 	 */
 	public void setAuthenticationResult(Authentication authenticationResult) {
@@ -74,7 +63,7 @@ public class AuthenticationObservationContext extends Observation.Context {
 	}
 
 	/**
-	 * Get the {@link AuthenticationManager} class that processed the authentication
+	 * Get the {@link AuthenticationManager} class that processed the authentication.
 	 * @return the observed {@link AuthenticationManager} class
 	 */
 	public @Nullable Class<?> getAuthenticationManagerClass() {
@@ -82,7 +71,7 @@ public class AuthenticationObservationContext extends Observation.Context {
 	}
 
 	/**
-	 * Set the {@link AuthenticationManager} class that processed the authentication
+	 * Set the {@link AuthenticationManager} class that processed the authentication.
 	 * @param authenticationManagerClass the observed {@link AuthenticationManager} class
 	 */
 	public void setAuthenticationManagerClass(Class<?> authenticationManagerClass) {

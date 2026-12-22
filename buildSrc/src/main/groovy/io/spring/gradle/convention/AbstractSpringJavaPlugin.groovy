@@ -51,18 +51,13 @@ public abstract class AbstractSpringJavaPlugin implements Plugin<Project> {
 		pluginManager.apply(PropDepsIdeaPlugin);
 		pluginManager.apply("io.spring.convention.tests-configuration");
 		pluginManager.apply("io.spring.convention.integration-test");
-		pluginManager.apply("io.spring.convention.javadoc-options");
+		pluginManager.apply(org.springframework.gradle.docs.SpringJavadocOptionsPlugin);
 		pluginManager.apply("io.spring.convention.checkstyle");
 		pluginManager.apply(CopyPropertiesPlugin);
 		pluginManager.apply("io.spring.convention.eclipse");
 
-		project.jar {
-			manifest.attributes["Created-By"] =
-					"${System.getProperty("java.version")} (${System.getProperty("java.specification.vendor")})"
-			manifest.attributes["Implementation-Title"] = project.name
-			manifest.attributes["Implementation-Version"] = project.version
-			manifest.attributes["Automatic-Module-Name"] = project.name.replace('-', '.')
-		}
+		pluginManager.apply(org.springframework.gradle.SpringJarManifestPlugin)
+		pluginManager.apply(org.springframework.gradle.SpringReproducibleBuildPlugin)
         project.test {
             useJUnitPlatform()
         }

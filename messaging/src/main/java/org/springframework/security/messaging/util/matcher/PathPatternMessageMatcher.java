@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.messaging.util.matcher;
@@ -59,14 +48,14 @@ public final class PathPatternMessageMatcher implements MessageMatcher<Object> {
 	/**
 	 * Initialize this builder with the {@link PathPatternParser#defaultInstance} that is
 	 * configured with the
-	 * {@link org.springframework.http.server.PathContainer.Options#HTTP_PATH} separator
+	 * {@link org.springframework.http.server.PathContainer.Options#HTTP_PATH} separator.
 	 */
 	public static Builder withDefaults() {
 		return new Builder(PathPatternParser.defaultInstance);
 	}
 
 	/**
-	 * Initialize this builder with the provided {@link PathPatternParser}
+	 * Initialize this builder with the provided {@link PathPatternParser}.
 	 */
 	public static Builder withPathPatternParser(PathPatternParser parser) {
 		return new Builder(parser);
@@ -87,7 +76,7 @@ public final class PathPatternMessageMatcher implements MessageMatcher<Object> {
 	/**
 	 * Extract the path variables from the {@link Message} destination if the path is a
 	 * match, otherwise the {@link MatchResult#getVariables()} returns a
-	 * {@link Collections#emptyMap()}
+	 * {@link Collections#emptyMap()}.
 	 * @param message the message whose path variables to extract.
 	 * @return a {@code MatchResult} of the path variables and values.
 	 */

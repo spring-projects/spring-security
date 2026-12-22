@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.cas.web.authentication;
@@ -44,7 +33,7 @@ final class DefaultServiceAuthenticationDetails extends WebAuthenticationDetails
 	private final String serviceUrl;
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 * @param request the current {@link HttpServletRequest} to obtain the
 	 * {@link #getServiceUrl()} from.
 	 * @param artifactPattern the {@link Pattern} that will be used to clean up the query
@@ -114,11 +103,11 @@ final class DefaultServiceAuthenticationDetails extends WebAuthenticationDetails
 		if (query == null) {
 			return null;
 		}
-		String result = artifactPattern.matcher(query).replaceFirst("");
+		String result = artifactPattern.matcher(query).replaceAll("");
 		if (result.isEmpty()) {
 			return null;
 		}
-		// strip off the trailing & only if the artifact was the first query param
+		// strip off the leading & only if the artifact was the first query param
 		return result.startsWith("&") ? result.substring(1) : result;
 	}
 
@@ -132,7 +121,7 @@ final class DefaultServiceAuthenticationDetails extends WebAuthenticationDetails
 	 */
 	static Pattern createArtifactPattern(String artifactParameterName) {
 		Assert.hasLength(artifactParameterName, "artifactParameterName is expected to have a length");
-		return Pattern.compile("&?" + Pattern.quote(artifactParameterName) + "=[^&]*");
+		return Pattern.compile("(?:^|&)" + Pattern.quote(artifactParameterName) + "(?:=[^&]*)?(?=&|$)");
 	}
 
 	/**

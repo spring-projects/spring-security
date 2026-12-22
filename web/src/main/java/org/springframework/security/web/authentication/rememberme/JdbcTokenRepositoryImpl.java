@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.authentication.rememberme;
@@ -38,20 +27,20 @@ import org.springframework.jdbc.core.support.JdbcDaoSupport;
 @SuppressWarnings("removal")
 public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements PersistentTokenRepository {
 
-	/** Default SQL for creating the database table to store the tokens */
+	/** Default SQL for creating the database table to store the tokens. */
 	public static final String CREATE_TABLE_SQL = "create table persistent_logins (username varchar(64) not null, series varchar(64) primary key, "
 			+ "token varchar(64) not null, last_used timestamp not null)";
 
-	/** The default SQL used by the <tt>getTokenBySeries</tt> query */
+	/** The default SQL used by the <tt>getTokenBySeries</tt> query. */
 	public static final String DEF_TOKEN_BY_SERIES_SQL = "select username,series,token,last_used from persistent_logins where series = ?";
 
-	/** The default SQL used by <tt>createNewToken</tt> */
+	/** The default SQL used by <tt>createNewToken</tt>. */
 	public static final String DEF_INSERT_TOKEN_SQL = "insert into persistent_logins (username, series, token, last_used) values(?,?,?,?)";
 
-	/** The default SQL used by <tt>updateToken</tt> */
+	/** The default SQL used by <tt>updateToken</tt>. */
 	public static final String DEF_UPDATE_TOKEN_SQL = "update persistent_logins set token = ?, last_used = ? where series = ?";
 
-	/** The default SQL used by <tt>removeUserTokens</tt> */
+	/** The default SQL used by <tt>removeUserTokens</tt>. */
 	public static final String DEF_REMOVE_USER_TOKENS_SQL = "delete from persistent_logins where username = ?";
 
 	private String tokensBySeriesSql = DEF_TOKEN_BY_SERIES_SQL;
@@ -97,15 +86,15 @@ public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements Persisten
 			return getTemplate().queryForObject(this.tokensBySeriesSql, this::createRememberMeToken, seriesId);
 		}
 		catch (EmptyResultDataAccessException ex) {
-			this.logger.debug(LogMessage.format("Querying token for series '%s' returned no results.", seriesId), ex);
+			this.logger.debug(LogMessage.format("Failed to find token for series '%s'", seriesId), ex);
 		}
 		catch (IncorrectResultSizeDataAccessException ex) {
-			this.logger.error(LogMessage.format(
-					"Querying token for series '%s' returned more than one value. Series" + " should be unique",
+			this.logger.debug(LogMessage.format(
+					"Failed to load token for series '%s' since more than one was found; series should be unique",
 					seriesId));
 		}
 		catch (DataAccessException ex) {
-			this.logger.error("Failed to load token for series " + seriesId, ex);
+			this.logger.debug(LogMessage.format("Failed to load token for series '%s'", seriesId), ex);
 		}
 		return null;
 	}
@@ -129,7 +118,7 @@ public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements Persisten
 	}
 
 	private JdbcTemplate getTemplate() {
-		@Nullable JdbcTemplate result = super.getJdbcTemplate();
+		JdbcTemplate result = super.getJdbcTemplate();
 		if (result == null) {
 			throw new IllegalStateException("JdbcTemplate was removed");
 		}

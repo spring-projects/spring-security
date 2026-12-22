@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.server;
@@ -101,6 +90,48 @@ public class FormPostServerRedirectStrategyTests {
 		assertThat(content).contains("action=\"https://example.com/path#fragment\"");
 		assertThat(content).contains("<input name=\"param1\" type=\"hidden\" value=\"one\" />");
 		assertThat(content).contains("<input name=\"param2\" type=\"hidden\" value=\"two\" />");
+	}
+
+	@Test
+	public void redirectWhenPercentEncodedQueryParamsThenHiddenInputsAreDecoded() {
+		URI location = URI.create("https://example.com/cb?payload=a%2Bb%2Fc%3D");
+		this.redirectStrategy.sendRedirect(this.webExchange, location).block();
+
+		MockServerHttpResponse response = this.webExchange.getResponse();
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+		assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.TEXT_HTML);
+		String content = response.getBodyAsString().block();
+		assertThat(content).contains("action=\"https://example.com/cb\"");
+		assertThat(content).contains("<input name=\"payload\" type=\"hidden\" value=\"a+b/c=\" />");
+		assertThat(response).satisfies(hasScriptSrcNonce());
+	}
+
+	@Test
+	public void redirectWhenQueryParamNameIsPercentEncodedThenHiddenInputNameIsDecoded() {
+		URI location = URI.create("https://example.com/cb?p%61yload=one");
+		this.redirectStrategy.sendRedirect(this.webExchange, location).block();
+
+		String content = this.webExchange.getResponse().getBodyAsString().block();
+		assertThat(content).contains("<input name=\"payload\" type=\"hidden\" value=\"one\" />");
+	}
+
+	@Test
+	public void redirectWhenDecodedQueryParamContainsMarkupThenHiddenInputIsEscaped() {
+		URI location = URI.create("https://example.com/cb?note=%3Cscript%3E");
+		this.redirectStrategy.sendRedirect(this.webExchange, location).block();
+
+		String content = this.webExchange.getResponse().getBodyAsString().block();
+		assertThat(content).contains("<input name=\"note\" type=\"hidden\" value=\"&lt;script&gt;\" />");
+	}
+
+	@Test
+	public void redirectWhenQueryParamHasNoValueThenHiddenInputIsSkipped() {
+		URI location = URI.create("https://example.com/cb?flag&param=one");
+		this.redirectStrategy.sendRedirect(this.webExchange, location).block();
+
+		String content = this.webExchange.getResponse().getBodyAsString().block();
+		assertThat(content).contains("<input name=\"param\" type=\"hidden\" value=\"one\" />");
+		assertThat(content).doesNotContain("name=\"flag\"");
 	}
 
 	private ThrowingConsumer<MockServerHttpResponse> hasScriptSrcNonce() {

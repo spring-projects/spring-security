@@ -1,21 +1,11 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -54,7 +44,7 @@ import org.springframework.security.web.webauthn.registration.WebAuthnRegistrati
 import org.springframework.util.Assert;
 
 /**
- * Configures WebAuthn for Spring Security applications
+ * Configures WebAuthn for Spring Security applications.
  *
  * @param <H> the type of builder
  * @author Rob Winch
@@ -87,7 +77,7 @@ public class WebAuthnConfigurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Sets the relying party name
+	 * Sets the relying party name.
 	 * @param rpName the relying party name
 	 * @return the {@link WebAuthnConfigurer} for further customization
 	 */
@@ -98,7 +88,7 @@ public class WebAuthnConfigurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Convenience method for {@link #allowedOrigins(Set)}
+	 * Convenience method for {@link #allowedOrigins(Set)}.
 	 * @param allowedOrigins the allowed origins
 	 * @return the {@link WebAuthnConfigurer} for further customization
 	 * @see #allowedOrigins(Set)
@@ -144,7 +134,7 @@ public class WebAuthnConfigurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Sets PublicKeyCredentialCreationOptionsRepository
+	 * Sets PublicKeyCredentialCreationOptionsRepository.
 	 * @param creationOptionsRepository the creationOptionsRepository
 	 * @return the {@link WebAuthnConfigurer} for further customization
 	 */
@@ -208,7 +198,8 @@ public class WebAuthnConfigurer<H extends HttpSecurityBuilder<H>>
 			loginPageGeneratingFilter.setPasskeysEnabled(true);
 			loginPageGeneratingFilter.setResolveHeaders((request) -> {
 				CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
-				return Map.of(csrfToken.getHeaderName(), csrfToken.getToken());
+				return (csrfToken != null) ? Map.of(csrfToken.getHeaderName(), csrfToken.getToken())
+						: Collections.emptyMap();
 			});
 		}
 

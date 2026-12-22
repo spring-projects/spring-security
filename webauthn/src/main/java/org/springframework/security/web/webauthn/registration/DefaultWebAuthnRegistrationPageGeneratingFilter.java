@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.webauthn.registration;
@@ -30,10 +19,12 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.header.ContentSecurityPolicyNonce;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.webauthn.api.CredentialRecord;
@@ -42,6 +33,7 @@ import org.springframework.security.web.webauthn.management.PublicKeyCredentialU
 import org.springframework.security.web.webauthn.management.UserCredentialRepository;
 import org.springframework.util.Assert;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * A {@link jakarta.servlet.Filter} that renders a default WebAuthn registration page.
@@ -81,18 +73,22 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 		}
 
 		CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+		ContentSecurityPolicyNonce cspNonce = (ContentSecurityPolicyNonce) request
+			.getAttribute(ContentSecurityPolicyNonce.class.getName());
 		response.setContentType(MediaType.TEXT_HTML_VALUE);
 		response.setStatus(HttpServletResponse.SC_OK);
 		String processedTemplate = HtmlTemplates.fromTemplate(HTML_TEMPLATE)
 			.withValue("contextPath", request.getContextPath())
 			.withRawHtml("csrfHeaders", renderCsrfHeader(csrfToken))
 			.withRawHtml("passkeys", passkeyRows(request.getRemoteUser(), request.getContextPath(), csrfToken))
+			.withRawHtml("nonceAttr",
+					(cspNonce != null) ? " nonce=\"%s\"".formatted(HtmlUtils.htmlEscape(cspNonce.getNonce())) : "")
 			.render();
 
 		response.getWriter().write(processedTemplate);
 	}
 
-	private String passkeyRows(String username, String contextPath, CsrfToken csrfToken) {
+	private String passkeyRows(String username, String contextPath, @Nullable CsrfToken csrfToken) {
 		PublicKeyCredentialUserEntity userEntity = this.userEntities.findByUsername(username);
 		List<CredentialRecord> credentials = (userEntity != null)
 				? this.userCredentials.findByUserId(userEntity.getId()) : Collections.emptyList();
@@ -106,16 +102,25 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 			.collect(Collectors.joining("\n"));
 	}
 
-	private String renderPasskeyRow(CredentialRecord credential, String contextPath, CsrfToken csrfToken) {
+	private String renderPasskeyRow(CredentialRecord credential, String contextPath, @Nullable CsrfToken csrfToken) {
 		return HtmlTemplates.fromTemplate(PASSKEY_ROW_TEMPLATE)
 			.withValue("label", credential.getLabel())
 			.withValue("created", formatInstant(credential.getCreated()))
 			.withValue("lastUsed", formatInstant(credential.getLastUsed()))
 			.withValue("signatureCount", credential.getSignatureCount())
 			.withValue("credentialId", credential.getCredentialId().toBase64UrlString())
+			.withRawHtml("csrfInput", renderCsrfInput(csrfToken))
+			.withValue("contextPath", contextPath)
+			.render();
+	}
+
+	private static String renderCsrfInput(@Nullable CsrfToken csrfToken) {
+		if (csrfToken == null) {
+			return "";
+		}
+		return HtmlTemplates.fromTemplate(CSRF_INPUT)
 			.withValue("csrfParameterName", csrfToken.getParameterName())
 			.withValue("csrfToken", csrfToken.getToken())
-			.withValue("contextPath", contextPath)
 			.render();
 	}
 
@@ -125,7 +130,10 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 			.format(DateTimeFormatter.ISO_INSTANT);
 	}
 
-	private String renderCsrfHeader(CsrfToken csrfToken) {
+	private String renderCsrfHeader(@Nullable CsrfToken csrfToken) {
+		if (csrfToken == null) {
+			return "{}";
+		}
 		return HtmlTemplates.fromTemplate(CSRF_HEADERS)
 			.withValue("headerName", csrfToken.getHeaderName())
 			.withValue("headerValue", csrfToken.getToken())
@@ -142,7 +150,7 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 					<title>WebAuthn Registration</title>
 					<link href="{{contextPath}}/default-ui.css" rel="stylesheet" />
 					<script type="text/javascript" src="{{contextPath}}/login/webauthn.js"></script>
-					<script type="text/javascript">
+					<script type="text/javascript"{{nonceAttr}}>
 					<!--
 						const ui = {
 							getRegisterButton: function() {
@@ -161,21 +169,27 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 								return Array.from(document.getElementsByClassName("delete-form"))
 							},
 						}
-						document.addEventListener("DOMContentLoaded",() => setupRegistration({{csrfHeaders}}, "{{contextPath}}", ui));
+						document.addEventListener("DOMContentLoaded", () => {
+							document.getElementById("register-form").addEventListener("submit", (e) => e.preventDefault())
+							setupRegistration({{csrfHeaders}}, "{{contextPath}}", ui)
+						})
 					//-->
 					</script>
 				</head>
 				<body>
 					<div class="content">
 						<h2 class="center">WebAuthn Registration</h2>
-						<form class="default-form" method="post" action="#" onclick="return false">
-							<div id="success" class="alert alert-success" role="alert">Success!</div>
-							<div id="error" class="alert alert-danger" role="alert"></div>
+						<noscript>
+							<div class="alert alert-danger" role="alert">JavaScript is required to register a passkey</div>
+						</noscript>
+						<form id="register-form" class="default-form" method="post" action="#">
+							<div id="success" class="alert alert-success" role="alert" hidden>Success!</div>
+							<div id="error" class="alert alert-danger" role="alert" hidden></div>
 							<p>
 								<label for="label" class="screenreader">Passkey Label</label>
 								<input type="text" id="label" name="label" placeholder="Passkey Label" required autofocus>
 							</p>
-							<button id="register" class="primary" type="submit">Register</button>
+							<button id="register" class="primary" type="submit" disabled>Register</button>
 						</form>
 						<table class="table table-striped">
 							<thead>
@@ -205,12 +219,15 @@ public class DefaultWebAuthnRegistrationPageGeneratingFilter extends OncePerRequ
 									<td>
 										<form class="delete-form no-margin" method="post" action="{{contextPath}}/webauthn/register/{{credentialId}}">
 											<input type="hidden" name="method" value="delete">
-											<input type="hidden" name="{{csrfParameterName}}" value="{{csrfToken}}">
+											{{csrfInput}}
 											<button class="primary small" type="submit">Delete</button>
 										</form>
 									</td>
 								</tr>
 			""";
+
+	private static final String CSRF_INPUT = """
+			<input type="hidden" name="{{csrfParameterName}}" value="{{csrfToken}}">""";
 
 	private static final String CSRF_HEADERS = """
 			{"{{headerName}}" : "{{headerValue}}"}""";

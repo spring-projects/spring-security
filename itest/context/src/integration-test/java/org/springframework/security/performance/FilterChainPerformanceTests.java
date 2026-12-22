@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.performance;
@@ -43,6 +32,8 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.util.StopWatch;
 
 /**
+ * Performance tests for invoking the {@link FilterChainProxy}.
+ *
  * @author Luke Taylor
  * @since 2.0
  */
@@ -121,7 +112,7 @@ public class FilterChainPerformanceTests {
 
 	/**
 	 * Creates data from 1 to N_AUTHORITIES in steps of 10, performing N_INVOCATIONS for
-	 * each
+	 * each.
 	 */
 	@Test
 	public void provideDataOnScalingWithNumberOfAuthoritiesUserHas() throws Exception {

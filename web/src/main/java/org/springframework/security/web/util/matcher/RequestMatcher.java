@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.util.matcher;
@@ -52,7 +41,7 @@ public interface RequestMatcher {
 
 	/**
 	 * The result of matching against an HttpServletRequest contains the status, true or
-	 * false, of the match and if present, any variables extracted from the match
+	 * false, of the match and if present, any variables extracted from the match.
 	 *
 	 * @since 5.2
 	 */
@@ -68,6 +57,7 @@ public interface RequestMatcher {
 		}
 
 		/**
+		 * Returns whether the comparison against the HttpServletRequest produced a match.
 		 * @return true if the comparison against the HttpServletRequest produced a
 		 * successful match
 		 */
@@ -77,7 +67,7 @@ public interface RequestMatcher {
 
 		/**
 		 * Returns the extracted variable values where the key is the variable name and
-		 * the value is the variable value
+		 * the value is the variable value.
 		 * @return a map containing key-value pairs representing extracted variable names
 		 * and variable values
 		 */
@@ -86,7 +76,7 @@ public interface RequestMatcher {
 		}
 
 		/**
-		 * Creates an instance of {@link MatchResult} that is a match with no variables
+		 * Creates an instance of {@link MatchResult} that is a match with no variables.
 		 * @return {@link MatchResult} that is a match with no variables
 		 */
 		public static MatchResult match() {
@@ -95,7 +85,7 @@ public interface RequestMatcher {
 
 		/**
 		 * Creates an instance of {@link MatchResult} that is a match with the specified
-		 * variables
+		 * variables.
 		 * @param variables the specified variables
 		 * @return {@link MatchResult} that is a match with the specified variables
 		 */

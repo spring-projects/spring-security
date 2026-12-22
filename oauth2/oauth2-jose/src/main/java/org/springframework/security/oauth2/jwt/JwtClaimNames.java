@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.jwt;
@@ -29,41 +18,41 @@ package org.springframework.security.oauth2.jwt;
 public final class JwtClaimNames {
 
 	/**
-	 * {@code iss} - the Issuer claim identifies the principal that issued the JWT
+	 * {@code iss} - the Issuer claim identifies the principal that issued the JWT.
 	 */
 	public static final String ISS = "iss";
 
 	/**
 	 * {@code sub} - the Subject claim identifies the principal that is the subject of the
-	 * JWT
+	 * JWT.
 	 */
 	public static final String SUB = "sub";
 
 	/**
 	 * {@code aud} - the Audience claim identifies the recipient(s) that the JWT is
-	 * intended for
+	 * intended for.
 	 */
 	public static final String AUD = "aud";
 
 	/**
 	 * {@code exp} - the Expiration time claim identifies the expiration time on or after
-	 * which the JWT MUST NOT be accepted for processing
+	 * which the JWT MUST NOT be accepted for processing.
 	 */
 	public static final String EXP = "exp";
 
 	/**
 	 * {@code nbf} - the Not Before claim identifies the time before which the JWT MUST
-	 * NOT be accepted for processing
+	 * NOT be accepted for processing.
 	 */
 	public static final String NBF = "nbf";
 
 	/**
-	 * {@code iat} - The Issued at claim identifies the time at which the JWT was issued
+	 * {@code iat} - The Issued at claim identifies the time at which the JWT was issued.
 	 */
 	public static final String IAT = "iat";
 
 	/**
-	 * {@code jti} - The JWT ID claim provides a unique identifier for the JWT
+	 * {@code jti} - The JWT ID claim provides a unique identifier for the JWT.
 	 */
 	public static final String JTI = "jti";
 

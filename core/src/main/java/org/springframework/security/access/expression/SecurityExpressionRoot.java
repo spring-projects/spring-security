@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.access.expression;
@@ -52,12 +41,12 @@ public abstract class SecurityExpressionRoot<T extends @Nullable Object> impleme
 	private AuthorizationManagerFactory<T> authorizationManagerFactory = new DefaultAuthorizationManagerFactory<>();
 
 	/**
-	 * Allows "permitAll" expression
+	 * Allows "permitAll" expression.
 	 */
 	public final boolean permitAll = true;
 
 	/**
-	 * Allows "denyAll" expression
+	 * Allows "denyAll" expression.
 	 */
 	public final boolean denyAll = false;
 
@@ -74,7 +63,7 @@ public abstract class SecurityExpressionRoot<T extends @Nullable Object> impleme
 	public final String admin = "administration";
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 * @param authentication the {@link Authentication} to use. Cannot be null.
 	 * @deprecated Use {@link #SecurityExpressionRoot(Supplier, Object)} instead
 	 */
@@ -208,7 +197,7 @@ public abstract class SecurityExpressionRoot<T extends @Nullable Object> impleme
 
 	/**
 	 * Convenience method to access {@link Authentication#getPrincipal()} from
-	 * {@link #getAuthentication()}
+	 * {@link #getAuthentication()}.
 	 * @return the {@code Principal} being authenticated or the authenticated principal
 	 * after authentication.
 	 */
@@ -217,6 +206,7 @@ public abstract class SecurityExpressionRoot<T extends @Nullable Object> impleme
 	}
 
 	/**
+	 * Sets the {@link AuthenticationTrustResolver} to use.
 	 * @deprecated Use
 	 * {@link #setAuthorizationManagerFactory(AuthorizationManagerFactory)} instead
 	 */
@@ -226,6 +216,7 @@ public abstract class SecurityExpressionRoot<T extends @Nullable Object> impleme
 	}
 
 	/**
+	 * Sets the {@link RoleHierarchy} to use.
 	 * @deprecated Use
 	 * {@link #setAuthorizationManagerFactory(AuthorizationManagerFactory)} instead
 	 */

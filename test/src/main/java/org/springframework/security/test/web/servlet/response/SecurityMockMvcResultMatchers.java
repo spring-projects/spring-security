@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.test.web.servlet.response;
@@ -164,7 +153,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Allows for any validating the authentication with arbitrary assertions
+		 * Allows for any validating the authentication with arbitrary assertions.
 		 * @param assertAuthentication the Consumer which validates the authentication
 		 * @return the AuthenticatedMatcher to perform additional assertions
 		 */
@@ -174,7 +163,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the expected username
+		 * Specifies the expected username.
 		 * @param expected the expected username
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -183,7 +172,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the expected {@link SecurityContext}
+		 * Specifies the expected {@link SecurityContext}.
 		 * @param expected the expected {@link SecurityContext}
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -193,7 +182,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the expected {@link Authentication}
+		 * Specifies the expected {@link Authentication}.
 		 * @param expected the expected {@link Authentication}
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -203,7 +192,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the expected principal
+		 * Specifies the expected principal.
 		 * @param expected the expected principal
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -213,7 +202,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the expected {@link Authentication#getName()}
+		 * Specifies the expected {@link Authentication#getName()}.
 		 * @param expected the expected {@link Authentication#getName()}
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -223,7 +212,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the {@link GrantedAuthority#getAuthority()}
+		 * Specifies the {@link GrantedAuthority#getAuthority()}.
 		 * @param authorities the authorityNames
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */
@@ -234,7 +223,7 @@ public final class SecurityMockMvcResultMatchers {
 		}
 
 		/**
-		 * Specifies the {@link Authentication#getAuthorities()}
+		 * Specifies the {@link Authentication#getAuthorities()}.
 		 * @param expected the {@link Authentication#getAuthorities()}
 		 * @return the {@link AuthenticatedMatcher} for further customization
 		 */

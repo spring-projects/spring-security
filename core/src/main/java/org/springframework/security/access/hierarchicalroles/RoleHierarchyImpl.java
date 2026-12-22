@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.access.hierarchicalroles;
@@ -84,7 +73,7 @@ public final class RoleHierarchyImpl implements RoleHierarchy {
 
 	/**
 	 * {@code rolesReachableInOneOrMoreStepsMap} is a Map that under the key of a specific
-	 * role name contains a set of all roles reachable from this role in 1 or more steps
+	 * role name contains a set of all roles reachable from this role in 1 or more steps.
 	 */
 	private final Map<String, Set<GrantedAuthority>> rolesReachableInOneOrMoreStepsMap;
 
@@ -94,7 +83,7 @@ public final class RoleHierarchyImpl implements RoleHierarchy {
 
 	/**
 	 * Create a role hierarchy instance with the given definition, similar to the
-	 * following:
+	 * following:.
 	 *
 	 * <pre>
 	 *     ROLE_A &gt; ROLE_B
@@ -110,7 +99,7 @@ public final class RoleHierarchyImpl implements RoleHierarchy {
 
 	/**
 	 * Factory method that creates a {@link Builder} instance with the default role prefix
-	 * "ROLE_"
+	 * "ROLE_".
 	 * @return a {@link Builder} instance with the default role prefix "ROLE_"
 	 * @since 6.3
 	 */

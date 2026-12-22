@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.core.context;
@@ -37,7 +26,7 @@ public final class ReactiveSecurityContextHolder {
 	}
 
 	/**
-	 * Gets the {@code Mono<SecurityContext>} from Reactor {@link Context}
+	 * Gets the {@code Mono<SecurityContext>} from Reactor {@link Context}.
 	 * @return the {@code Mono<SecurityContext>}
 	 */
 	public static Mono<SecurityContext> getContext() {
@@ -58,7 +47,7 @@ public final class ReactiveSecurityContextHolder {
 	}
 
 	/**
-	 * Clears the {@code Mono<SecurityContext>} from Reactor {@link Context}
+	 * Clears the {@code Mono<SecurityContext>} from Reactor {@link Context}.
 	 * @return Return a {@code Mono<Void>} which only replays complete and error signals
 	 * from clearing the context.
 	 */
@@ -68,7 +57,7 @@ public final class ReactiveSecurityContextHolder {
 
 	/**
 	 * Creates a Reactor {@link Context} that contains the {@code Mono<SecurityContext>}
-	 * that can be merged into another {@link Context}
+	 * that can be merged into another {@link Context}.
 	 * @param securityContext the {@code Mono<SecurityContext>} to set in the returned
 	 * Reactor {@link Context}
 	 * @return a Reactor {@link Context} that contains the {@code Mono<SecurityContext>}
@@ -78,7 +67,7 @@ public final class ReactiveSecurityContextHolder {
 	}
 
 	/**
-	 * A shortcut for {@link #withSecurityContext(Mono)}
+	 * A shortcut for {@link #withSecurityContext(Mono)}.
 	 * @param authentication the {@link Authentication} to be used
 	 * @return a Reactor {@link Context} that contains the {@code Mono<SecurityContext>}
 	 */

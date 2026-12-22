@@ -1,0 +1,14 @@
+name: Build Release
+description: Builds the release train
+runs:
+  using: composite
+  steps:
+    - id: environment
+      name: Compute Build Environment
+      uses: spring-io/spring-security-actions/compute-build-environment@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    - name: Build Release
+      uses: spring-io/spring-security-actions/run-gradle@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+      env:
+        ORG_GRADLE_PROJECT_releaseChannel: ${{ steps.environment.outputs.release-channel }}
+      with:
+        gradle-args: --no-build-cache -PdeploymentRepository=${{ github.workspace }}/deployment-repository publishAllPublicationsToDeploymentRepository

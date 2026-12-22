@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.authentication.logout;
@@ -22,7 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration;
 
 /**
- * A holder of the parameters needed to invoke {@link Saml2LogoutRequestValidator}
+ * A holder of the parameters needed to invoke {@link Saml2LogoutRequestValidator}.
  *
  * @author Josh Cummings
  * @since 5.6
@@ -36,7 +25,7 @@ public class Saml2LogoutRequestValidatorParameters {
 	private final @Nullable Authentication authentication;
 
 	/**
-	 * Construct a {@link Saml2LogoutRequestValidatorParameters}
+	 * Construct a {@link Saml2LogoutRequestValidatorParameters}.
 	 * @param request the SAML 2.0 Logout Request received from the asserting party
 	 * @param registration the associated {@link RelyingPartyRegistration}
 	 * @param authentication the current user
@@ -57,7 +46,7 @@ public class Saml2LogoutRequestValidatorParameters {
 	}
 
 	/**
-	 * The {@link RelyingPartyRegistration} representing this relying party
+	 * The {@link RelyingPartyRegistration} representing this relying party.
 	 * @return the relying party
 	 */
 	public RelyingPartyRegistration getRelyingPartyRegistration() {
@@ -65,7 +54,7 @@ public class Saml2LogoutRequestValidatorParameters {
 	}
 
 	/**
-	 * The current {@link Authentication}
+	 * The current {@link Authentication}.
 	 * @return the authenticated user
 	 */
 	public @Nullable Authentication getAuthentication() {

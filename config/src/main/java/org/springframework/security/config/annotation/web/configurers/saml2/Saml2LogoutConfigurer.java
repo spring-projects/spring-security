@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers.saml2;
@@ -82,7 +71,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * The following configuration options are available:
  *
  * <ul>
- * <li>{@link #logoutUrl} - The URL to to process SAML 2.0 Logout</li>
+ * <li>{@link #logoutUrl} - The URL to process SAML 2.0 Logout</li>
  * <li>{@link LogoutRequestConfigurer#logoutRequestValidator} - The
  * {@link AuthenticationManager} for authenticating SAML 2.0 Logout Requests</li>
  * <li>{@link LogoutRequestConfigurer#logoutRequestResolver} - The
@@ -128,7 +117,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 	private LogoutResponseConfigurer logoutResponseConfigurer;
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 * @see HttpSecurity#logout(Customizer)
 	 */
 	public Saml2LogoutConfigurer(ApplicationContext context) {
@@ -340,7 +329,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 
 		/**
 		 * Use this {@link LogoutHandler} for processing a logout request from the
-		 * asserting party
+		 * asserting party.
 		 * @param authenticator the {@link Saml2LogoutRequestValidator} to use
 		 * @return the {@link LogoutRequestConfigurer} for further customizations
 		 */
@@ -351,7 +340,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 
 		/**
 		 * Use this {@link Saml2LogoutRequestResolver} for producing a logout request to
-		 * send to the asserting party
+		 * send to the asserting party.
 		 * @param logoutRequestResolver the {@link Saml2LogoutRequestResolver} to use
 		 * @return the {@link LogoutRequestConfigurer} for further customizations
 		 */
@@ -361,7 +350,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 		}
 
 		/**
-		 * Use this {@link Saml2LogoutRequestRepository} for storing logout requests
+		 * Use this {@link Saml2LogoutRequestRepository} for storing logout requests.
 		 * @param logoutRequestRepository the {@link Saml2LogoutRequestRepository} to use
 		 * @return the {@link LogoutRequestConfigurer} for further customizations
 		 */
@@ -422,7 +411,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 
 		/**
 		 * Use this {@link LogoutHandler} for processing a logout response from the
-		 * asserting party
+		 * asserting party.
 		 * @param authenticator the {@link AuthenticationManager} to use
 		 * @return the {@link LogoutRequestConfigurer} for further customizations
 		 */
@@ -433,7 +422,7 @@ public final class Saml2LogoutConfigurer<H extends HttpSecurityBuilder<H>>
 
 		/**
 		 * Use this {@link Saml2LogoutRequestResolver} for producing a logout response to
-		 * send to the asserting party
+		 * send to the asserting party.
 		 * @param logoutResponseResolver the {@link Saml2LogoutResponseResolver} to use
 		 * @return the {@link LogoutRequestConfigurer} for further customizations
 		 */

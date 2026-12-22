@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.webauthn.api;
@@ -122,7 +111,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 	}
 
 	/**
-	 * Creates a new {@link AuthenticatorAssertionResponseBuilder}
+	 * Creates a new {@link AuthenticatorAssertionResponseBuilder}.
 	 * @return the {@link AuthenticatorAssertionResponseBuilder}
 	 */
 	public static AuthenticatorAssertionResponseBuilder builder() {
@@ -151,7 +140,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Set the {@link #getAuthenticatorData()} property
+		 * Set the {@link #getAuthenticatorData()} property.
 		 * @param authenticatorData the authenticator data.
 		 * @return the {@link AuthenticatorAssertionResponseBuilder}
 		 */
@@ -161,7 +150,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Set the {@link #getSignature()} property
+		 * Set the {@link #getSignature()} property.
 		 * @param signature the signature
 		 * @return the {@link AuthenticatorAssertionResponseBuilder}
 		 */
@@ -171,7 +160,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Set the {@link #getUserHandle()} property
+		 * Set the {@link #getUserHandle()} property.
 		 * @param userHandle the user handle
 		 * @return the {@link AuthenticatorAssertionResponseBuilder}
 		 */
@@ -181,7 +170,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Set the {@link #attestationObject} property
+		 * Set the {@link #attestationObject} property.
 		 * @param attestationObject the attestation object
 		 * @return the {@link AuthenticatorAssertionResponseBuilder}
 		 */
@@ -191,7 +180,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Set the {@link #getClientDataJSON()} property
+		 * Set the {@link #getClientDataJSON()} property.
 		 * @param clientDataJSON the client data JSON
 		 * @return the {@link AuthenticatorAssertionResponseBuilder}
 		 */
@@ -201,7 +190,7 @@ public final class AuthenticatorAssertionResponse extends AuthenticatorResponse 
 		}
 
 		/**
-		 * Builds the {@link AuthenticatorAssertionResponse}
+		 * Builds the {@link AuthenticatorAssertionResponse}.
 		 * @return the {@link AuthenticatorAssertionResponse}
 		 */
 		public AuthenticatorAssertionResponse build() {

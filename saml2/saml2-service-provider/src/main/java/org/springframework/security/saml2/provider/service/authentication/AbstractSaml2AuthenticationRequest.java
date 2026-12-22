@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.authentication;
@@ -53,7 +42,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 	private final @Nullable String id;
 
 	/**
-	 * Mandatory constructor for the {@link AbstractSaml2AuthenticationRequest}
+	 * Mandatory constructor for the {@link AbstractSaml2AuthenticationRequest}.
 	 * @param samlRequest - the SAMLRequest XML data, SAML encoded, cannot be empty or
 	 * null
 	 * @param relayState - RelayState value that accompanies the request, may be null
@@ -87,7 +76,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 	}
 
 	/**
-	 * Returns the RelayState value, if present in the parameters
+	 * Returns the RelayState value, if present in the parameters.
 	 * @return the RelayState value, or null if not available
 	 */
 	public @Nullable String getRelayState() {
@@ -104,7 +93,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 
 	/**
 	 * The identifier for the {@link RelyingPartyRegistration} associated with this
-	 * request
+	 * request.
 	 * @return the {@link RelyingPartyRegistration} id
 	 * @since 5.8
 	 */
@@ -113,7 +102,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 	}
 
 	/**
-	 * The unique identifier for this Authentication Request
+	 * The unique identifier for this Authentication Request.
 	 * @return the Authentication Request identifier
 	 * @since 5.8
 	 */
@@ -145,6 +134,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		@Nullable String id;
 
 		/**
+		 * Creates a new Builder.
 		 * @deprecated Use {@link #Builder(RelyingPartyRegistration)} instead
 		 */
 		@Deprecated
@@ -152,7 +142,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		}
 
 		/**
-		 * Creates a new Builder with relying party registration
+		 * Creates a new Builder with relying party registration.
 		 * @param registration the registration of the relying party.
 		 * @since 5.8
 		 */
@@ -161,7 +151,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		}
 
 		/**
-		 * Casting the return as the generic subtype, when returning itself
+		 * Casting the return as the generic subtype, when returning itself.
 		 * @return this object
 		 */
 		@SuppressWarnings("unchecked")
@@ -170,7 +160,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		}
 
 		/**
-		 * Sets the {@code RelayState} parameter that will accompany this AuthNRequest
+		 * Sets the {@code RelayState} parameter that will accompany this AuthNRequest.
 		 * @param relayState the relay state value, unencoded. if null or empty, the
 		 * parameter will be removed from the map.
 		 * @return this object
@@ -181,7 +171,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		}
 
 		/**
-		 * Sets the {@code SAMLRequest} parameter that will accompany this AuthNRequest
+		 * Sets the {@code SAMLRequest} parameter that will accompany this AuthNRequest.
 		 * @param samlRequest the SAMLRequest parameter.
 		 * @return this object
 		 */
@@ -192,7 +182,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 
 		/**
 		 * Sets the {@code authenticationRequestUri}, a URL that will receive the
-		 * AuthNRequest message
+		 * AuthNRequest message.
 		 * @param authenticationRequestUri the relay state value, unencoded.
 		 * @return this object
 		 */
@@ -202,7 +192,7 @@ public abstract class AbstractSaml2AuthenticationRequest implements Serializable
 		}
 
 		/**
-		 * This is the unique id used in the {@link #samlRequest}
+		 * This is the unique id used in the {@link #samlRequest}.
 		 * @param id the SAML2 request id
 		 * @return the {@link AbstractSaml2AuthenticationRequest.Builder} for further
 		 * configurations

@@ -2,7 +2,7 @@
 
 == Validate `typ` Header with `JwtTypeValidator`
 
-If when following the 6.5 preparatory steps you set `validateTypes` to `false`, you can now remove it.
+If when following the 6.5 preparatory steps you set `validateType` to `false`, you can now remove it.
 You can also remove explicitly adding `JwtTypeValidator` to the list of defaults.
 
 For example, change this:
@@ -16,7 +16,7 @@ Java::
 @Bean
 JwtDecoder jwtDecoder() {
 	NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withIssuerLocation(location)
-        .validateTypes(false) <1>
+        .validateType(false) <1>
         // ... your remaining configuration
         .build();
 	jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
@@ -32,7 +32,7 @@ Kotlin::
 @Bean
 fun jwtDecoder(): JwtDecoder {
     val jwtDecoder = NimbusJwtDecoder.withIssuerLocation(location)
-        .validateTypes(false) <1>
+        .validateType(false) <1>
         // ... your remaining configuration
         .build()
     jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
@@ -76,7 +76,7 @@ fun jwtDecoder(): JwtDecoder {
 }
 ----
 ======
-<1> - `validateTypes` now defaults to `false`
+<1> - `validateType` now defaults to `false`
 <2> - `JwtTypeValidator#jwt` is added by all `createDefaultXXX` methods
 
 == Provide an AuthenticationConverter to BearerTokenAuthenticationFilter
@@ -132,4 +132,11 @@ authenticationConverter.setBearerTokenResolver(myBearerTokenResolver)
 authenticationConverter.setAuthenticationDetailsSource(myAuthenticationDetailsSource)
 val filter = BearerTokenAuthenticationFilter(authenticationManager, authenticationConverter)
 ----
+
+== `NimbusJwtDecoder`'s Default Connect and Read Timeouts Are Now 30 Seconds
+
+`NimbusJwtDecoder`'s default `RestOperations`, used to fetch a JWK Set when no `RestOperations` is otherwise configured, previously used a 500 millisecond connect and read timeout.
+This value was too short for many deployments and is now 30 seconds, aligning with the connect and read timeouts already used elsewhere in the OAuth2 Client and Resource Server support, such as xref:servlet/oauth2/client/index.adoc[`ClientRegistrations`].
+
+If your application relies on the previous, shorter timeout -- for example, expecting a fast failure when the authorization server is unreachable -- you can restore it either by setting the JDK's `sun.net.client.defaultConnectTimeout` and `sun.net.client.defaultReadTimeout` system properties (in milliseconds), or by providing your own `RestOperations`, as described in xref:servlet/oauth2/resource-server/jwt.adoc#oauth2resourceserver-jwt-timeouts[Configuring Timeouts].
 ======

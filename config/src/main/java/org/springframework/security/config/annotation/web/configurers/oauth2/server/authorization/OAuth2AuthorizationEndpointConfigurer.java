@@ -1,27 +1,14 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpMethod;
@@ -54,7 +41,6 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.util.Assert;
-import org.springframework.util.ReflectionUtils;
 import org.springframework.util.StringUtils;
 
 /**
@@ -88,7 +74,7 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 
 	private Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> authorizationCodeRequestAuthenticationValidator;
 
-	private Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> authorizationCodeRequestAuthenticationValidatorComposite;
+	private Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> providedAuthorizationCodeRequestAuthenticationValidator;
 
 	private SessionAuthenticationStrategy sessionAuthenticationStrategy;
 
@@ -228,11 +214,34 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 		return this;
 	}
 
-	void addAuthorizationCodeRequestAuthenticationValidator(
+	/**
+	 * Sets the {@code Consumer} providing access to the
+	 * {@link OAuth2AuthorizationCodeRequestAuthenticationContext} and is responsible for
+	 * validating specific OAuth 2.0 Authorization Request parameters associated in the
+	 * {@link OAuth2AuthorizationCodeRequestAuthenticationToken}. The default
+	 * authentication validator is
+	 * {@link OAuth2AuthorizationCodeRequestAuthenticationValidator}.
+	 *
+	 * <p>
+	 * <b>NOTE:</b> The authentication validator MUST throw
+	 * {@link OAuth2AuthorizationCodeRequestAuthenticationException} if validation fails.
+	 * @param authenticationValidator the {@code Consumer} providing access to the
+	 * {@link OAuth2AuthorizationCodeRequestAuthenticationContext} and is responsible for
+	 * validating specific OAuth 2.0 Authorization Request parameters
+	 * @return the {@link OAuth2AuthorizationEndpointConfigurer} for further configuration
+	 * @since 7.2
+	 */
+	public OAuth2AuthorizationEndpointConfigurer authorizationCodeRequestAuthenticationValidator(
 			Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> authenticationValidator) {
-		this.authorizationCodeRequestAuthenticationValidator = (this.authorizationCodeRequestAuthenticationValidator == null)
+		this.authorizationCodeRequestAuthenticationValidator = authenticationValidator;
+		return this;
+	}
+
+	void addProvidedAuthorizationCodeRequestAuthenticationValidator(
+			Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> authenticationValidator) {
+		this.providedAuthorizationCodeRequestAuthenticationValidator = (this.providedAuthorizationCodeRequestAuthenticationValidator == null)
 				? authenticationValidator
-				: this.authorizationCodeRequestAuthenticationValidator.andThen(authenticationValidator);
+				: this.providedAuthorizationCodeRequestAuthenticationValidator.andThen(authenticationValidator);
 	}
 
 	void setSessionAuthenticationStrategy(SessionAuthenticationStrategy sessionAuthenticationStrategy) {
@@ -255,16 +264,8 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 			authenticationProviders.addAll(0, this.authenticationProviders);
 		}
 		this.authenticationProvidersConsumer.accept(authenticationProviders);
-		authenticationProviders.forEach((authenticationProvider) -> {
-			httpSecurity.authenticationProvider(postProcess(authenticationProvider));
-			if (authenticationProvider instanceof OAuth2AuthorizationCodeRequestAuthenticationProvider) {
-				Method method = ReflectionUtils.findMethod(OAuth2AuthorizationCodeRequestAuthenticationProvider.class,
-						"getAuthenticationValidatorComposite");
-				ReflectionUtils.makeAccessible(method);
-				this.authorizationCodeRequestAuthenticationValidatorComposite = (Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext>) ReflectionUtils
-					.invokeMethod(method, authenticationProvider);
-			}
-		});
+		authenticationProviders.forEach(
+				(authenticationProvider) -> httpSecurity.authenticationProvider(postProcess(authenticationProvider)));
 	}
 
 	@Override
@@ -298,17 +299,14 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 			authorizationEndpointFilter.setSessionAuthenticationStrategy(this.sessionAuthenticationStrategy);
 		}
 		httpSecurity.addFilterAfter(postProcess(authorizationEndpointFilter), AuthorizationFilter.class);
-		// Create and add
-		// OAuth2AuthorizationEndpointFilter.OAuth2AuthorizationCodeRequestValidatingFilter
-		Method method = ReflectionUtils.findMethod(OAuth2AuthorizationEndpointFilter.class,
-				"createAuthorizationCodeRequestValidatingFilter", RegisteredClientRepository.class, Consumer.class);
-		ReflectionUtils.makeAccessible(method);
+
 		RegisteredClientRepository registeredClientRepository = OAuth2ConfigurerUtils
 			.getRegisteredClientRepository(httpSecurity);
-		Filter authorizationCodeRequestValidatingFilter = (Filter) ReflectionUtils.invokeMethod(method,
-				authorizationEndpointFilter, registeredClientRepository,
-				this.authorizationCodeRequestAuthenticationValidatorComposite);
-		httpSecurity.addFilterBefore(postProcess(authorizationCodeRequestValidatingFilter),
+		OAuth2AuthorizationEndpointFilter.OAuth2AuthorizationCodeRequestPreValidationFilter authorizationCodeRequestPreValidationFilter = authorizationEndpointFilter.new OAuth2AuthorizationCodeRequestPreValidationFilter(
+				registeredClientRepository);
+		authorizationCodeRequestPreValidationFilter
+			.setAuthenticationValidator(getAuthorizationCodeRequestAuthenticationValidator());
+		httpSecurity.addFilterBefore(postProcess(authorizationCodeRequestPreValidationFilter),
 				AbstractPreAuthenticatedProcessingFilter.class);
 	}
 
@@ -333,11 +331,8 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 				OAuth2ConfigurerUtils.getRegisteredClientRepository(httpSecurity),
 				OAuth2ConfigurerUtils.getAuthorizationService(httpSecurity),
 				OAuth2ConfigurerUtils.getAuthorizationConsentService(httpSecurity));
-		if (this.authorizationCodeRequestAuthenticationValidator != null) {
-			authorizationCodeRequestAuthenticationProvider
-				.setAuthenticationValidator(new OAuth2AuthorizationCodeRequestAuthenticationValidator()
-					.andThen(this.authorizationCodeRequestAuthenticationValidator));
-		}
+		authorizationCodeRequestAuthenticationProvider
+			.setAuthenticationValidator(getAuthorizationCodeRequestAuthenticationValidator());
 		authenticationProviders.add(authorizationCodeRequestAuthenticationProvider);
 
 		OAuth2AuthorizationConsentAuthenticationProvider authorizationConsentAuthenticationProvider = new OAuth2AuthorizationConsentAuthenticationProvider(
@@ -347,6 +342,18 @@ public final class OAuth2AuthorizationEndpointConfigurer extends AbstractOAuth2C
 		authenticationProviders.add(authorizationConsentAuthenticationProvider);
 
 		return authenticationProviders;
+	}
+
+	private Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> getAuthorizationCodeRequestAuthenticationValidator() {
+		Consumer<OAuth2AuthorizationCodeRequestAuthenticationContext> authenticationValidator = this.authorizationCodeRequestAuthenticationValidator;
+		if (authenticationValidator == null) {
+			authenticationValidator = new OAuth2AuthorizationCodeRequestAuthenticationValidator();
+		}
+		if (this.providedAuthorizationCodeRequestAuthenticationValidator != null) {
+			authenticationValidator = authenticationValidator
+				.andThen(this.providedAuthorizationCodeRequestAuthenticationValidator);
+		}
+		return authenticationValidator;
 	}
 
 }

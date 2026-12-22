@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.core;
@@ -53,7 +42,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#INVALID_RESPONSE} error
+	 * Construct an {@link Saml2ErrorCodes#INVALID_RESPONSE} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0
@@ -63,7 +52,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#INTERNAL_VALIDATION_ERROR} error
+	 * Construct an {@link Saml2ErrorCodes#INTERNAL_VALIDATION_ERROR} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0
@@ -73,7 +62,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#MALFORMED_RESPONSE_DATA} error
+	 * Construct an {@link Saml2ErrorCodes#MALFORMED_RESPONSE_DATA} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0
@@ -83,7 +72,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#DECRYPTION_ERROR} error
+	 * Construct an {@link Saml2ErrorCodes#DECRYPTION_ERROR} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0
@@ -93,7 +82,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#RELYING_PARTY_REGISTRATION_NOT_FOUND} error
+	 * Construct an {@link Saml2ErrorCodes#RELYING_PARTY_REGISTRATION_NOT_FOUND} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0
@@ -103,7 +92,7 @@ public class Saml2Error implements Serializable {
 	}
 
 	/**
-	 * Construct an {@link Saml2ErrorCodes#SUBJECT_NOT_FOUND} error
+	 * Construct an {@link Saml2ErrorCodes#SUBJECT_NOT_FOUND} error.
 	 * @param description the error description
 	 * @return the resulting {@link Saml2Error}
 	 * @since 7.0

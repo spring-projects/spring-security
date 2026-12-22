@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.core.authority.mapping;
@@ -25,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
+
+import org.jspecify.annotations.Nullable;
 
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.security.core.GrantedAuthority;
@@ -71,6 +62,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
+	 * Returns the attributes2grantedAuthoritiesMap.
 	 * @return Returns the attributes2grantedAuthoritiesMap.
 	 */
 	public Map<String, Collection<GrantedAuthority>> getAttributes2grantedAuthoritiesMap() {
@@ -78,6 +70,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
+	 * Sets the attributes2grantedAuthoritiesMap to use.
 	 * @param attributes2grantedAuthoritiesMap The attributes2grantedAuthoritiesMap to
 	 * set.
 	 */
@@ -89,7 +82,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
-	 * Preprocess the given map to convert all the values to GrantedAuthority collections
+	 * Preprocess the given map to convert all the values to GrantedAuthority collections.
 	 * @param orgMap The map to process
 	 * @return the processed Map
 	 */
@@ -104,7 +97,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
-	 * Convert the given value to a collection of Granted Authorities
+	 * Convert the given value to a collection of Granted Authorities.
 	 * @param value The value to convert to a GrantedAuthority Collection
 	 * @return Collection containing the GrantedAuthority Collection
 	 */
@@ -119,7 +112,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	 * to the given result collection.
 	 * @param value The value to convert to a GrantedAuthority Collection
 	 */
-	private void addGrantedAuthorityCollection(Collection<GrantedAuthority> result, Object value) {
+	private void addGrantedAuthorityCollection(Collection<GrantedAuthority> result, @Nullable Object value) {
 		if (value == null) {
 			return;
 		}
@@ -163,7 +156,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
-	 *
+	 * Returns the mappable attributes.
 	 * @see org.springframework.security.core.authority.mapping.MappableAttributesRetriever#getMappableAttributes()
 	 */
 	@Override
@@ -172,6 +165,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
+	 * Returns the stringSeparator.
 	 * @return Returns the stringSeparator.
 	 */
 	public String getStringSeparator() {
@@ -179,6 +173,7 @@ public class MapBasedAttributes2GrantedAuthoritiesMapper
 	}
 
 	/**
+	 * Sets the stringSeparator to use.
 	 * @param stringSeparator The stringSeparator to set.
 	 */
 	public void setStringSeparator(String stringSeparator) {

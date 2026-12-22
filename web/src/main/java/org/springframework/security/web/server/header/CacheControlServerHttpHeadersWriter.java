@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.server.header;
@@ -37,17 +26,17 @@ import org.springframework.web.server.ServerWebExchange;
 public class CacheControlServerHttpHeadersWriter implements ServerHttpHeadersWriter {
 
 	/**
-	 * The value for expires value
+	 * The value for expires value.
 	 */
 	public static final String EXPIRES_VALUE = "0";
 
 	/**
-	 * The value for pragma value
+	 * The value for pragma value.
 	 */
 	public static final String PRAGMA_VALUE = "no-cache";
 
 	/**
-	 * The value for cache control value
+	 * The value for cache control value.
 	 */
 	public static final String CACHE_CONTROL_VALUE = "no-cache, no-store, max-age=0, must-revalidate";
 
@@ -59,7 +48,7 @@ public class CacheControlServerHttpHeadersWriter implements ServerHttpHeadersWri
 	public static final String CACHE_CONTRTOL_VALUE = CACHE_CONTROL_VALUE;
 
 	/**
-	 * The delegate to write all the cache control related headers
+	 * The delegate to write all the cache control related headers.
 	 */
 	private static final ServerHttpHeadersWriter CACHE_HEADERS = StaticServerHttpHeadersWriter.builder()
 		.header(HttpHeaders.CACHE_CONTROL, CacheControlServerHttpHeadersWriter.CACHE_CONTROL_VALUE)

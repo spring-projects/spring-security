@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.web.server;
@@ -39,7 +28,7 @@ class OidcLogoutAuthenticationToken extends AbstractAuthenticationToken {
 	private final ClientRegistration clientRegistration;
 
 	/**
-	 * Construct an {@link OidcLogoutAuthenticationToken}
+	 * Construct an {@link OidcLogoutAuthenticationToken}.
 	 * @param logoutToken a signed, serialized OIDC Logout token
 	 * @param clientRegistration the {@link ClientRegistration client} associated with
 	 * this token; this is usually derived from material in the logout HTTP request
@@ -67,7 +56,7 @@ class OidcLogoutAuthenticationToken extends AbstractAuthenticationToken {
 	}
 
 	/**
-	 * Get the signed, serialized OIDC Logout token
+	 * Get the signed, serialized OIDC Logout token.
 	 * @return the logout token
 	 */
 	String getLogoutToken() {
@@ -75,7 +64,7 @@ class OidcLogoutAuthenticationToken extends AbstractAuthenticationToken {
 	}
 
 	/**
-	 * Get the {@link ClientRegistration} associated with this logout token
+	 * Get the {@link ClientRegistration} associated with this logout token.
 	 * @return the {@link ClientRegistration}
 	 */
 	ClientRegistration getClientRegistration() {

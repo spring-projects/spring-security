@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.core.oidc;
@@ -78,7 +67,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 	}
 
 	/**
-	 * Create a {@link Builder} based on the given token value
+	 * Create a {@link Builder} based on the given token value.
 	 * @param tokenValue the token value to use
 	 * @return the {@link Builder} for further configuration
 	 * @since 5.3
@@ -88,7 +77,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 	}
 
 	/**
-	 * A builder for {@link OidcIdToken}s
+	 * A builder for {@link OidcIdToken}s.
 	 *
 	 * @author Josh Cummings
 	 * @since 5.3
@@ -104,7 +93,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this token value in the resulting {@link OidcIdToken}
+		 * Use this token value in the resulting {@link OidcIdToken}.
 		 * @param tokenValue The token value to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -114,7 +103,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this claim in the resulting {@link OidcIdToken}
+		 * Use this claim in the resulting {@link OidcIdToken}.
 		 * @param name The claim name
 		 * @param value The claim value
 		 * @return the {@link Builder} for further configurations
@@ -136,7 +125,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this access token hash in the resulting {@link OidcIdToken}
+		 * Use this access token hash in the resulting {@link OidcIdToken}.
 		 * @param accessTokenHash The access token hash to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -145,7 +134,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this audience in the resulting {@link OidcIdToken}
+		 * Use this audience in the resulting {@link OidcIdToken}.
 		 * @param audience The audience(s) to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -154,7 +143,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this authentication {@link Instant} in the resulting {@link OidcIdToken}
+		 * Use this authentication {@link Instant} in the resulting {@link OidcIdToken}.
 		 * @param authenticatedAt The authentication {@link Instant} to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -164,7 +153,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 
 		/**
 		 * Use this authentication context class reference in the resulting
-		 * {@link OidcIdToken}
+		 * {@link OidcIdToken}.
 		 * @param authenticationContextClass The authentication context class reference to
 		 * use
 		 * @return the {@link Builder} for further configurations
@@ -174,7 +163,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use these authentication methods in the resulting {@link OidcIdToken}
+		 * Use these authentication methods in the resulting {@link OidcIdToken}.
 		 * @param authenticationMethods The authentication methods to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -183,7 +172,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this authorization code hash in the resulting {@link OidcIdToken}
+		 * Use this authorization code hash in the resulting {@link OidcIdToken}.
 		 * @param authorizationCodeHash The authorization code hash to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -192,7 +181,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this authorized party in the resulting {@link OidcIdToken}
+		 * Use this authorized party in the resulting {@link OidcIdToken}.
 		 * @param authorizedParty The authorized party to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -201,7 +190,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this expiration in the resulting {@link OidcIdToken}
+		 * Use this expiration in the resulting {@link OidcIdToken}.
 		 * @param expiresAt The expiration to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -210,7 +199,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this issued-at timestamp in the resulting {@link OidcIdToken}
+		 * Use this issued-at timestamp in the resulting {@link OidcIdToken}.
 		 * @param issuedAt The issued-at timestamp to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -219,7 +208,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this issuer in the resulting {@link OidcIdToken}
+		 * Use this issuer in the resulting {@link OidcIdToken}.
 		 * @param issuer The issuer to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -228,7 +217,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this nonce in the resulting {@link OidcIdToken}
+		 * Use this nonce in the resulting {@link OidcIdToken}.
 		 * @param nonce The nonce to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -237,7 +226,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Use this subject in the resulting {@link OidcIdToken}
+		 * Use this subject in the resulting {@link OidcIdToken}.
 		 * @param subject The subject to use
 		 * @return the {@link Builder} for further configurations
 		 */
@@ -246,7 +235,7 @@ public class OidcIdToken extends AbstractOAuth2Token implements IdTokenClaimAcce
 		}
 
 		/**
-		 * Build the {@link OidcIdToken}
+		 * Build the {@link OidcIdToken}.
 		 * @return The constructed {@link OidcIdToken}
 		 */
 		public OidcIdToken build() {

@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.registration;
@@ -43,7 +32,7 @@ import org.springframework.util.Assert;
 
 /**
  * A {@link RelyingPartyRegistration.AssertingPartyDetails} that contains
- * OpenSAML-specific members
+ * OpenSAML-specific members.
  *
  * @author Josh Cummings
  * @since 5.7
@@ -66,7 +55,7 @@ public final class OpenSamlAssertingPartyDetails extends RelyingPartyRegistratio
 
 	/**
 	 * Get the {@link EntityDescriptor} that underlies this
-	 * {@link org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.AssertingPartyDetails}
+	 * {@link org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.AssertingPartyDetails}.
 	 * @return the {@link EntityDescriptor}
 	 */
 	public EntityDescriptor getEntityDescriptor() {
@@ -75,7 +64,7 @@ public final class OpenSamlAssertingPartyDetails extends RelyingPartyRegistratio
 
 	/**
 	 * Use this {@link EntityDescriptor} to begin building an
-	 * {@link org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.AssertingPartyDetails}
+	 * {@link org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.AssertingPartyDetails}.
 	 * @param entity the {@link EntityDescriptor} to use
 	 * @return the
 	 * {@link org.springframework.security.saml2.provider.service.registration.OpenSamlAssertingPartyDetails.Builder}
@@ -213,7 +202,7 @@ public final class OpenSamlAssertingPartyDetails extends RelyingPartyRegistratio
 	/**
 	 * An OpenSAML version of
 	 * {@link org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration.AssertingPartyDetails.Builder}
-	 * that contains the underlying {@link EntityDescriptor}
+	 * that contains the underlying {@link EntityDescriptor}.
 	 */
 	public static final class Builder extends RelyingPartyRegistration.AssertingPartyDetails.Builder {
 
@@ -305,7 +294,7 @@ public final class OpenSamlAssertingPartyDetails extends RelyingPartyRegistratio
 
 		/**
 		 * Build an
-		 * {@link org.springframework.security.saml2.provider.service.registration.OpenSamlAssertingPartyDetails}
+		 * {@link org.springframework.security.saml2.provider.service.registration.OpenSamlAssertingPartyDetails}.
 		 * @return
 		 */
 		@Override

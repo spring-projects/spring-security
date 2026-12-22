@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security;
@@ -214,17 +203,32 @@ class SpringSecurityCoreVersionSerializableTests {
 				classes.add(clazz);
 				continue;
 			}
-			boolean isReachable = Modifier.isPublic(clazz.getModifiers());
 			boolean hasSampleSerialization = currentVersionFolder.resolve(clazz.getName() + ".serialized")
 				.toFile()
 				.exists();
-			if (hasSerialVersion && isReachable && !hasSampleSerialization) {
+			if (requiresSampleSerialization(clazz) && !hasSampleSerialization) {
 				classes.add(clazz);
 			}
 		}
 		assertThat(classes).describedAs(
 				"Found Serializable classes that are either missing a serialVersionUID or a @SuppressWarnings or a sample serialized file")
 			.isEmpty();
+	}
+
+	/**
+	 * Whether the class is a public type that declares a {@code serialVersionUID}. Every
+	 * such class must be covered by {@link #getClassesToSerialize()} so that a sample is
+	 * generated and verified for backward compatibility, regardless of the value of its
+	 * {@code serialVersionUID}.
+	 */
+	private static boolean requiresSampleSerialization(Class<?> clazz) {
+		if (clazz.isEnum() || clazz.isAnonymousClass() || clazz.getName().contains("Tests")) {
+			return false;
+		}
+		boolean hasSerialVersion = Stream.of(clazz.getDeclaredFields())
+			.map(Field::getName)
+			.anyMatch((n) -> n.equals("serialVersionUID"));
+		return hasSerialVersion && Modifier.isPublic(clazz.getModifiers());
 	}
 
 	static Stream<Class<?>> getClassesToSerialize() throws Exception {
@@ -241,8 +245,9 @@ class SpringSecurityCoreVersionSerializableTests {
 			}
 			boolean matchesExpectedSerialVersion = ObjectStreamClass.lookup(clazz)
 				.getSerialVersionUID() == securitySerialVersionUid;
-			boolean isUnderTest = SerializationSamples.generatorByClassName.containsKey(clazz);
-			if (matchesExpectedSerialVersion || isUnderTest) {
+			boolean isUnderTest = SerializationSamples.generatorByClassName.containsKey(clazz)
+					|| SerializationSamples.instancioByClassName.containsKey(clazz);
+			if (matchesExpectedSerialVersion || isUnderTest || requiresSampleSerialization(clazz)) {
 				classes.add(clazz);
 			}
 		}
@@ -304,8 +309,7 @@ class SpringSecurityCoreVersionSerializableTests {
 	private static String getCurrentVersion() {
 		String version = System.getProperty("springSecurityVersion");
 		String[] parts = version.split("\\.");
-		parts[2] = "x";
-		return String.join(".", parts);
+		return parts[0] + "." + parts[1] + ".x";
 	}
 
 	private static String getPreviousVersion() {
@@ -318,8 +322,7 @@ class SpringSecurityCoreVersionSerializableTests {
 			parts[0] = String.valueOf(Integer.parseInt(parts[0]) - 1);
 			parts[1] = "5"; // FIXME: this should not be hard coded
 		}
-		parts[2] = "x";
-		return String.join(".", parts);
+		return parts[0] + "." + parts[1] + ".x";
 	}
 
 }

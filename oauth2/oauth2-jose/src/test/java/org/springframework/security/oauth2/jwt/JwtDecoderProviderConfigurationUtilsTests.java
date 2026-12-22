@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.jwt;
@@ -30,6 +19,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jose.util.Base64URL;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import org.springframework.security.oauth2.jose.TestKeys;
@@ -45,6 +35,40 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.mock;
 
 public class JwtDecoderProviderConfigurationUtilsTests {
+
+	@AfterEach
+	public void cleanup() {
+		System.clearProperty("sun.net.client.defaultConnectTimeout");
+		System.clearProperty("sun.net.client.defaultReadTimeout");
+	}
+
+	// gh-19474
+	@Test
+	public void getConnectTimeoutWhenPropertyNotSetThenDefaultsToThirtySeconds() {
+		System.clearProperty("sun.net.client.defaultConnectTimeout");
+		assertThat(JwtDecoderProviderConfigurationUtils.getConnectTimeout()).isEqualTo(30000);
+	}
+
+	// gh-19474
+	@Test
+	public void getConnectTimeoutWhenPropertySetThenUses() {
+		System.setProperty("sun.net.client.defaultConnectTimeout", "5000");
+		assertThat(JwtDecoderProviderConfigurationUtils.getConnectTimeout()).isEqualTo(5000);
+	}
+
+	// gh-19474
+	@Test
+	public void getReadTimeoutWhenPropertyNotSetThenDefaultsToThirtySeconds() {
+		System.clearProperty("sun.net.client.defaultReadTimeout");
+		assertThat(JwtDecoderProviderConfigurationUtils.getReadTimeout()).isEqualTo(30000);
+	}
+
+	// gh-19474
+	@Test
+	public void getReadTimeoutWhenPropertySetThenUses() {
+		System.setProperty("sun.net.client.defaultReadTimeout", "5000");
+		assertThat(JwtDecoderProviderConfigurationUtils.getReadTimeout()).isEqualTo(5000);
+	}
 
 	@Test
 	public void getSignatureAlgorithmsWhenJwkSetSpecifiesAlgorithmThenUses() throws Exception {

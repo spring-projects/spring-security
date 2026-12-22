@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.server.util.matcher;
@@ -32,14 +21,14 @@ import org.springframework.web.server.ServerWebExchange;
 public interface ServerWebExchangeMatcher {
 
 	/**
-	 * Determines if a request matches or not
+	 * Determines if a request matches or not.
 	 * @param exchange
 	 * @return
 	 */
 	Mono<MatchResult> matches(ServerWebExchange exchange);
 
 	/**
-	 * The result of matching
+	 * The result of matching.
 	 */
 	class MatchResult {
 
@@ -57,7 +46,7 @@ public interface ServerWebExchangeMatcher {
 		}
 
 		/**
-		 * Gets potential variables and their values
+		 * Gets potential variables and their values.
 		 * @return
 		 */
 		public Map<String, Object> getVariables() {
@@ -65,7 +54,7 @@ public interface ServerWebExchangeMatcher {
 		}
 
 		/**
-		 * Creates an instance of {@link MatchResult} that is a match with no variables
+		 * Creates an instance of {@link MatchResult} that is a match with no variables.
 		 * @return
 		 */
 		public static Mono<MatchResult> match() {
@@ -75,7 +64,7 @@ public interface ServerWebExchangeMatcher {
 		/**
 		 *
 		 * Creates an instance of {@link MatchResult} that is a match with the specified
-		 * variables
+		 * variables.
 		 * @param variables
 		 * @return
 		 */

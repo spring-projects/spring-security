@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web
@@ -28,6 +17,7 @@ import org.springframework.security.authentication.TestingAuthenticationToken
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.config.test.SessionRequestPostProcessors.requestedSession
 import org.springframework.security.config.test.SpringTestContext
 import org.springframework.security.config.test.SpringTestContextExtension
 import org.springframework.security.core.Authentication
@@ -122,7 +112,7 @@ class SessionManagementDslTests {
 
         this.mockMvc.perform(get("/")
             .with(authentication(authentication))
-            .session(session))
+            .with(requestedSession(session)))
             .andExpect(status().isFound)
             .andExpect(redirectedUrl("/session-auth-error"))
     }
@@ -154,7 +144,7 @@ class SessionManagementDslTests {
 
         this.mockMvc.perform(get("/")
             .with(authentication(authentication))
-            .session(session))
+            .with(requestedSession(session)))
             .andExpect(status().isFound)
             .andExpect(redirectedUrl("/session-auth-error"))
     }

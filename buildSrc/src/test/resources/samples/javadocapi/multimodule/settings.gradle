@@ -1,3 +1,7 @@
+plugins {
+	id 'io.spring.security.settings' version '1.1.11'
+}
+
 include ':api'
 include ':impl'
 include ':sample'

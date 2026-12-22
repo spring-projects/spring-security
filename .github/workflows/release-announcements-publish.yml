@@ -1,0 +1,38 @@
+name: Release Announcements - Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to publish
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-release-materials:
+    name: Publish Release Announcements
+    permissions:
+      actions: write
+      contents: write
+      issues: read
+      pull-requests: read
+    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-publish.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    with:
+      version: ${{ inputs.version }}
+    secrets:
+      website-token: ${{ secrets.SPRING_RELEASE_GCHAT_WEBHOOK_URL }}
+  deploy-schema:
+    name: Deploy Schema
+    needs: publish-release-materials
+    if: vars.DEPLOY_SCHEMA == 'true'
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    with:
+      java-version: '17'
+      runner: ${{ vars.UBUNTU_RUNS_ON }}
+    secrets:
+      docs-ssh-key: ${{ secrets.DOCS_SSH_KEY }}
+      docs-username: ${{ secrets.DOCS_USERNAME }}
+      docs-host: ${{ secrets.DOCS_HOST }}

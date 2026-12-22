@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.client.oidc.session;
@@ -40,7 +29,7 @@ public class OidcSessionInformation extends SessionInformation {
 	private final Map<String, String> authorities;
 
 	/**
-	 * Construct an {@link OidcSessionInformation}
+	 * Construct an {@link OidcSessionInformation}.
 	 * @param sessionId the Client's session id
 	 * @param authorities any material that authorizes operating on the session
 	 * @param user the OIDC Provider's session and end user
@@ -51,7 +40,7 @@ public class OidcSessionInformation extends SessionInformation {
 	}
 
 	/**
-	 * Any material needed to authorize operations on this session
+	 * Any material needed to authorize operations on this session.
 	 * @return the {@link Map} of credentials
 	 */
 	public Map<String, String> getAuthorities() {
@@ -67,7 +56,7 @@ public class OidcSessionInformation extends SessionInformation {
 	}
 
 	/**
-	 * Copy this {@link OidcSessionInformation}, using a new session identifier
+	 * Copy this {@link OidcSessionInformation}, using a new session identifier.
 	 * @param sessionId the new session identifier to use
 	 * @return a new {@link OidcSessionInformation} instance
 	 */

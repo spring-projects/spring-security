@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.authorization.method;
@@ -32,7 +21,7 @@ import org.springframework.util.ClassUtils;
 
 /**
  * A method interceptor that applies the given {@link AuthorizationProxyFactory} to any
- * return value annotated with {@link AuthorizeReturnObject}
+ * return value annotated with {@link AuthorizeReturnObject}.
  *
  * @author Josh Cummings
  * @since 6.3
@@ -50,7 +39,7 @@ public final class AuthorizeReturnObjectMethodInterceptor implements Authorizati
 	private int order = AuthorizationInterceptorsOrder.SECURE_RESULT.getOrder();
 
 	/**
-	 * Construct the interceptor
+	 * Construct the interceptor.
 	 *
 	 * <p>
 	 * Using this constructor requires you to specify
@@ -78,7 +67,7 @@ public final class AuthorizeReturnObjectMethodInterceptor implements Authorizati
 	}
 
 	/**
-	 * Use this {@link AuthorizationProxyFactory}
+	 * Use this {@link AuthorizationProxyFactory}.
 	 * @param authorizationProxyFactory the proxy factory to use
 	 * @since 6.5
 	 */

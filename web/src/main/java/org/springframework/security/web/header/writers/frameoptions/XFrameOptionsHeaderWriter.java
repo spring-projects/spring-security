@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.header.writers.frameoptions;
@@ -41,14 +30,14 @@ public final class XFrameOptionsHeaderWriter implements HeaderWriter {
 	private final XFrameOptionsMode frameOptionsMode;
 
 	/**
-	 * Creates an instance with {@link XFrameOptionsMode#DENY}
+	 * Creates an instance with {@link XFrameOptionsMode#DENY}.
 	 */
 	public XFrameOptionsHeaderWriter() {
 		this(XFrameOptionsMode.DENY);
 	}
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 * @param frameOptionsMode the {@link XFrameOptionsMode} to use. If using
 	 * {@link XFrameOptionsMode#ALLOW_FROM}, use Content-Security-Policy with the <a href=
 	 * "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors">frame-ancestors</a>
@@ -81,7 +70,7 @@ public final class XFrameOptionsHeaderWriter implements HeaderWriter {
 	}
 
 	/**
-	 * Writes the X-Frame-Options header value, overwritting any previous value.
+	 * Writes the X-Frame-Options header value, overwriting any previous value.
 	 * @param request the servlet request
 	 * @param response the servlet response
 	 */
@@ -121,6 +110,7 @@ public final class XFrameOptionsHeaderWriter implements HeaderWriter {
 		SAMEORIGIN("SAMEORIGIN"),
 
 		/**
+		 * Allows the page to be framed only by the specified origin.
 		 * @deprecated ALLOW-FROM is an obsolete directive that no longer works in modern
 		 * browsers. Instead use Content-Security-Policy with the <a href=
 		 * "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors">frame-ancestors</a>

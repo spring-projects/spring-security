@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.ldap.userdetails;
@@ -44,7 +33,7 @@ public class LdapAuthority implements GrantedAuthority {
 	private final @Nullable Map<String, List<String>> attributes;
 
 	/**
-	 * Constructs an LdapAuthority that has a role and a DN but no other attributes
+	 * Constructs an LdapAuthority that has a role and a DN but no other attributes.
 	 * @param role the principal's role
 	 * @param dn the distinguished name
 	 */
@@ -53,7 +42,7 @@ public class LdapAuthority implements GrantedAuthority {
 	}
 
 	/**
-	 * Constructs an LdapAuthority with the given role, DN and other LDAP attributes
+	 * Constructs an LdapAuthority with the given role, DN and other LDAP attributes.
 	 * @param role the principal's role
 	 * @param dn the distinguished name
 	 * @param attributes additional LDAP attributes
@@ -67,7 +56,7 @@ public class LdapAuthority implements GrantedAuthority {
 	}
 
 	/**
-	 * Returns the LDAP attributes
+	 * Returns the LDAP attributes.
 	 * @return the LDAP attributes, map can be null
 	 */
 	public @Nullable Map<String, List<String>> getAttributes() {
@@ -75,7 +64,7 @@ public class LdapAuthority implements GrantedAuthority {
 	}
 
 	/**
-	 * Returns the DN for this LDAP authority
+	 * Returns the DN for this LDAP authority.
 	 * @return the distinguished name
 	 */
 	public String getDn() {
@@ -83,7 +72,7 @@ public class LdapAuthority implements GrantedAuthority {
 	}
 
 	/**
-	 * Returns the values for a specific attribute
+	 * Returns the values for a specific attribute.
 	 * @param name the attribute name
 	 * @return a String array, never null but may be zero length
 	 */
@@ -96,7 +85,7 @@ public class LdapAuthority implements GrantedAuthority {
 	}
 
 	/**
-	 * Returns the first attribute value for a specified attribute
+	 * Returns the first attribute value for a specified attribute.
 	 * @param name the attribute name
 	 * @return the first attribute value for a specified attribute, may be null
 	 */

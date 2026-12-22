@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
@@ -31,6 +20,14 @@ import javax.crypto.Cipher;
 import org.jspecify.annotations.Nullable;
 
 /**
+ * An encryptor that uses RSA keys directly, without wrapping via a keystore.
+ *
+ * <p>
+ * The constructors that do not accept a key generate a new 2048-bit RSA key pair for each
+ * instance. That key pair is ephemeral: it exists only in memory and is not persisted, so
+ * data encrypted by one instance cannot be decrypted after the application restarts or by
+ * another instance. To encrypt data that must outlive the process, supply a key pair.
+ *
  * @author Dave Syer
  * @since 6.3
  */

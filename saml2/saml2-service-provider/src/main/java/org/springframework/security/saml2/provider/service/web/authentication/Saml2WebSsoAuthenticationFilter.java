@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.web.authentication;
@@ -42,6 +31,9 @@ import org.springframework.util.Assert;
 import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 /**
+ * An {@link AbstractAuthenticationProcessingFilter} for SAML 2.0 Web SSO authentication
+ * responses.
+ *
  * @since 5.2
  */
 public class Saml2WebSsoAuthenticationFilter extends AbstractAuthenticationProcessingFilter {
@@ -59,7 +51,7 @@ public class Saml2WebSsoAuthenticationFilter extends AbstractAuthenticationProce
 
 	/**
 	 * Creates a {@code Saml2WebSsoAuthenticationFilter} authentication filter that is
-	 * configured to use the {@link #DEFAULT_FILTER_PROCESSES_URI} processing URL
+	 * configured to use the {@link #DEFAULT_FILTER_PROCESSES_URI} processing URL.
 	 * @param relyingPartyRegistrationRepository - repository of configured SAML 2
 	 * entities. Required.
 	 */
@@ -70,7 +62,7 @@ public class Saml2WebSsoAuthenticationFilter extends AbstractAuthenticationProce
 	}
 
 	/**
-	 * Creates a {@code Saml2WebSsoAuthenticationFilter} authentication filter
+	 * Creates a {@code Saml2WebSsoAuthenticationFilter} authentication filter.
 	 * @param relyingPartyRegistrationRepository - repository of configured SAML 2
 	 * entities. Required.
 	 * @param filterProcessesUrl the processing URL, must contain a {registrationId}
@@ -86,7 +78,7 @@ public class Saml2WebSsoAuthenticationFilter extends AbstractAuthenticationProce
 
 	/**
 	 * Creates a {@link Saml2WebSsoAuthenticationFilter} that is configured to use the
-	 * {@link #DEFAULT_FILTER_PROCESSES_URI} processing URL
+	 * {@link #DEFAULT_FILTER_PROCESSES_URI} processing URL.
 	 * @param authenticationConverter the strategy for converting an
 	 * {@link HttpServletRequest} into an {@link Authentication}
 	 * @since 6.2
@@ -101,7 +93,7 @@ public class Saml2WebSsoAuthenticationFilter extends AbstractAuthenticationProce
 	}
 
 	/**
-	 * Creates a {@link Saml2WebSsoAuthenticationFilter} given the provided parameters
+	 * Creates a {@link Saml2WebSsoAuthenticationFilter} given the provided parameters.
 	 * @param authenticationConverter the strategy for converting an
 	 * {@link HttpServletRequest} into an {@link Authentication}
 	 * @param filterProcessesUrl the processing URL

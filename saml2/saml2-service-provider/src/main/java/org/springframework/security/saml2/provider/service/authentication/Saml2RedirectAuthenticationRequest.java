@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.authentication;
@@ -51,7 +40,7 @@ public final class Saml2RedirectAuthenticationRequest extends AbstractSaml2Authe
 	}
 
 	/**
-	 * Returns the SigAlg value for {@link Saml2MessageBinding#REDIRECT} requests
+	 * Returns the SigAlg value for {@link Saml2MessageBinding#REDIRECT} requests.
 	 * @return the SigAlg value
 	 */
 	public @Nullable String getSigAlg() {
@@ -59,7 +48,7 @@ public final class Saml2RedirectAuthenticationRequest extends AbstractSaml2Authe
 	}
 
 	/**
-	 * Returns the Signature value for {@link Saml2MessageBinding#REDIRECT} requests
+	 * Returns the Signature value for {@link Saml2MessageBinding#REDIRECT} requests.
 	 * @return the Signature value
 	 */
 	public @Nullable String getSignature() {
@@ -67,6 +56,7 @@ public final class Saml2RedirectAuthenticationRequest extends AbstractSaml2Authe
 	}
 
 	/**
+	 * Returns the binding used to send this request.
 	 * @return {@link Saml2MessageBinding#REDIRECT}
 	 */
 	@Override
@@ -100,7 +90,7 @@ public final class Saml2RedirectAuthenticationRequest extends AbstractSaml2Authe
 		}
 
 		/**
-		 * Sets the {@code SigAlg} parameter that will accompany this AuthNRequest
+		 * Sets the {@code SigAlg} parameter that will accompany this AuthNRequest.
 		 * @param sigAlg the SigAlg parameter value.
 		 * @return this object
 		 */
@@ -110,7 +100,7 @@ public final class Saml2RedirectAuthenticationRequest extends AbstractSaml2Authe
 		}
 
 		/**
-		 * Sets the {@code Signature} parameter that will accompany this AuthNRequest
+		 * Sets the {@code Signature} parameter that will accompany this AuthNRequest.
 		 * @param signature the Signature parameter value.
 		 * @return this object
 		 */

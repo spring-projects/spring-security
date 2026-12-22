@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers;
@@ -85,7 +74,7 @@ public final class RememberMeConfigurer<H extends HttpSecurityBuilder<H>>
 		extends AbstractHttpConfigurer<RememberMeConfigurer<H>, H> {
 
 	/**
-	 * The default name for remember me parameter name and remember me cookie name
+	 * The default name for remember me parameter name and remember me cookie name.
 	 */
 	private static final String DEFAULT_REMEMBER_ME_NAME = "remember-me";
 
@@ -114,13 +103,13 @@ public final class RememberMeConfigurer<H extends HttpSecurityBuilder<H>>
 	private Boolean alwaysRemember;
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 */
 	public RememberMeConfigurer() {
 	}
 
 	/**
-	 * Allows specifying how long (in seconds) a token is valid for
+	 * Allows specifying how long (in seconds) a token is valid for.
 	 * @param tokenValiditySeconds
 	 * @return {@link RememberMeConfigurer} for further customization
 	 * @see AbstractRememberMeServices#setTokenValiditySeconds(int)
@@ -377,7 +366,7 @@ public final class RememberMeConfigurer<H extends HttpSecurityBuilder<H>>
 	/**
 	 * Creates the {@link RememberMeServices} to use when none is provided. The result is
 	 * either {@link PersistentTokenRepository} (if a {@link PersistentTokenRepository} is
-	 * specified, else {@link TokenBasedRememberMeServices}.
+	 * specified, else {@link TokenBasedRememberMeServices}).
 	 * @param http the {@link HttpSecurity} to lookup shared objects
 	 * @param key the {@link #key(String)}
 	 * @return the {@link RememberMeServices} to use
@@ -388,7 +377,7 @@ public final class RememberMeConfigurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Creates {@link TokenBasedRememberMeServices}
+	 * Creates {@link TokenBasedRememberMeServices}.
 	 * @param http the {@link HttpSecurity} to lookup shared objects
 	 * @param key the {@link #key(String)}
 	 * @return the {@link TokenBasedRememberMeServices}
@@ -399,7 +388,7 @@ public final class RememberMeConfigurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Creates {@link PersistentTokenBasedRememberMeServices}
+	 * Creates {@link PersistentTokenBasedRememberMeServices}.
 	 * @param http the {@link HttpSecurity} to lookup shared objects
 	 * @param key the {@link #key(String)}
 	 * @return the {@link PersistentTokenBasedRememberMeServices}

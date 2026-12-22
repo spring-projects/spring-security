@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.ldap.userdetails;
@@ -95,16 +84,16 @@ public class LdapUserDetailsManager implements UserDetailsManager {
 	 */
 	LdapUsernameToDnMapper usernameMapper = new DefaultLdapUsernameToDnMapper("cn=users", "uid");
 
-	/** The DN under which groups are stored */
+	/** The DN under which groups are stored. */
 	private LdapName groupSearchBase = LdapNameBuilder.newInstance("cn=groups").build();
 
-	/** Password attribute name */
+	/** Password attribute name. */
 	private String passwordAttributeName = "userPassword";
 
 	/** The attribute which corresponds to the role name of a group. */
 	private String groupRoleAttributeName = "cn";
 
-	/** The attribute which contains members of a group */
+	/** The attribute which contains members of a group. */
 	private String groupMemberAttributeName = "uniquemember";
 
 	private String rolePrefix = "ROLE_";
@@ -121,7 +110,7 @@ public class LdapUserDetailsManager implements UserDetailsManager {
 
 	private final LdapTemplate template;
 
-	/** Default context mapper used to create a set of roles from a list of attributes */
+	/** Default context mapper used to create a set of roles from a list of attributes. */
 	private AttributesMapper<GrantedAuthority> roleMapper = (attributes) -> {
 		Attribute roleAttr = attributes.get(this.groupRoleAttributeName);
 		NamingEnumeration<?> ne = roleAttr.getAll();
@@ -203,6 +192,7 @@ public class LdapUserDetailsManager implements UserDetailsManager {
 	}
 
 	/**
+	 * Obtains the granted authorities for the given user via the group search.
 	 * @param dn the distinguished name of the entry - may be either relative to the base
 	 * context or a complete DN including the name of the context (either is supported).
 	 * @param username the user whose roles are required.

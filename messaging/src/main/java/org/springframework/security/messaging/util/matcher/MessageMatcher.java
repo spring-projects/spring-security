@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.messaging.util.matcher;
@@ -30,7 +19,7 @@ import org.springframework.messaging.Message;
 public interface MessageMatcher<T> {
 
 	/**
-	 * Matches every {@link Message}
+	 * Matches every {@link Message}.
 	 */
 	MessageMatcher<Object> ANY_MESSAGE = new MessageMatcher<>() {
 
@@ -47,7 +36,7 @@ public interface MessageMatcher<T> {
 	};
 
 	/**
-	 * Returns true if the {@link Message} matches, else false
+	 * Returns true if the {@link Message} matches, else false.
 	 * @param message the {@link Message} to match on
 	 * @return true if the {@link Message} matches, else false
 	 */
@@ -68,7 +57,7 @@ public interface MessageMatcher<T> {
 
 	/**
 	 * The result of matching against a {@code Message} contains the status, true or
-	 * false, of the match and if present, any variables extracted from the match
+	 * false, of the match and if present, any variables extracted from the match.
 	 *
 	 * @since 6.5
 	 */
@@ -85,7 +74,7 @@ public interface MessageMatcher<T> {
 
 		/**
 		 * Return whether the comparison against the {@code Message} produced a successful
-		 * match
+		 * match.
 		 */
 		public boolean isMatch() {
 			return this.match;
@@ -93,7 +82,7 @@ public interface MessageMatcher<T> {
 
 		/**
 		 * Returns the extracted variable values where the key is the variable name and
-		 * the value is the variable value
+		 * the value is the variable value.
 		 * @return a map containing key-value pairs representing extracted variable names
 		 * and variable values
 		 */
@@ -102,7 +91,7 @@ public interface MessageMatcher<T> {
 		}
 
 		/**
-		 * Creates an instance of {@link MatchResult} that is a match with no variables
+		 * Creates an instance of {@link MatchResult} that is a match with no variables.
 		 */
 		public static MatchResult match() {
 			return new MatchResult(true, Collections.emptyMap());
@@ -110,7 +99,7 @@ public interface MessageMatcher<T> {
 
 		/**
 		 * Creates an instance of {@link MatchResult} that is a match with the specified
-		 * variables
+		 * variables.
 		 */
 		public static MatchResult match(Map<String, String> variables) {
 			return new MatchResult(true, variables);

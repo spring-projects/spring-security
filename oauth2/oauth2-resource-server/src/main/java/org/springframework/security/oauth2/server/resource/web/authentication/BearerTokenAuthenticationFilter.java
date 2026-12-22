@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.server.resource.web.authentication;
@@ -94,7 +83,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 	private SecurityContextRepository securityContextRepository = new RequestAttributeSecurityContextRepository();
 
 	/**
-	 * Construct a {@code BearerTokenAuthenticationFilter} using the provided parameter(s)
+	 * Construct a {@code BearerTokenAuthenticationFilter} using the provided
+	 * parameter(s).
 	 * @param authenticationManagerResolver
 	 */
 	public BearerTokenAuthenticationFilter(
@@ -103,7 +93,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 	}
 
 	/**
-	 * Construct a {@code BearerTokenAuthenticationFilter} using the provided parameter(s)
+	 * Construct a {@code BearerTokenAuthenticationFilter} using the provided
+	 * parameter(s).
 	 * @param authenticationManager
 	 */
 	public BearerTokenAuthenticationFilter(AuthenticationManager authenticationManager) {
@@ -111,7 +102,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 	}
 
 	/**
-	 * Construct this filter using the provided parameters
+	 * Construct this filter using the provided parameters.
 	 * @param authenticationManager the {@link AuthenticationManager} to use
 	 * @param authenticationConverter the {@link AuthenticationConverter} to use
 	 * @since 7.0
@@ -128,7 +119,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 	}
 
 	/**
-	 * Construct this filter using the provided parameters
+	 * Construct this filter using the provided parameters.
 	 * @param authenticationManagerResolver the {@link AuthenticationManagerResolver} to
 	 * use
 	 * @param authenticationConverter the {@link AuthenticationConverter} to use
@@ -185,7 +176,8 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
 				throw new OAuth2AuthenticationException(error);
 			}
 			Authentication current = this.securityContextHolderStrategy.getContext().getAuthentication();
-			if (current != null && current.isAuthenticated() && declaresToBuilder(authenticationResult)) {
+			if (current != null && current.isAuthenticated() && declaresToBuilder(authenticationResult)
+					&& current.getName().equals(authenticationResult.getName())) {
 				authenticationResult = authenticationResult.toBuilder().authorities((a) -> {
 					Set<String> newAuthorities = a.stream()
 						.map(GrantedAuthority::getAuthority)

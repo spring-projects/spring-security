@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.util;
@@ -51,6 +40,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 	private long contentWritten;
 
 	/**
+	 * Creates a new instance.
 	 * @param response the response to be wrapped
 	 */
 	public OnCommittedResponseWrapper(HttpServletResponse response) {
@@ -131,13 +121,13 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 
 	/**
 	 * Implement the logic for handling the
-	 * {@link jakarta.servlet.http.HttpServletResponse} being committed
+	 * {@link jakarta.servlet.http.HttpServletResponse} being committed.
 	 */
 	protected abstract void onResponseCommitted();
 
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
-	 * before calling the superclass <code>sendError()</code>
+	 * before calling the superclass <code>sendError()</code>.
 	 */
 	@Override
 	public final void sendError(int sc) throws IOException {
@@ -147,7 +137,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
-	 * before calling the superclass <code>sendError()</code>
+	 * before calling the superclass <code>sendError()</code>.
 	 */
 	@Override
 	public final void sendError(int sc, @Nullable String msg) throws IOException {
@@ -157,7 +147,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
-	 * before calling the superclass <code>sendRedirect()</code>
+	 * before calling the superclass <code>sendRedirect()</code>.
 	 */
 	@Override
 	public final void sendRedirect(@Nullable String location) throws IOException {
@@ -168,7 +158,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
 	 * before calling the calling <code>getOutputStream().close()</code> or
-	 * <code>getOutputStream().flush()</code>
+	 * <code>getOutputStream().flush()</code>.
 	 */
 	@Override
 	public ServletOutputStream getOutputStream() throws IOException {
@@ -178,7 +168,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
 	 * before calling the <code>getWriter().close()</code> or
-	 * <code>getWriter().flush()</code>
+	 * <code>getWriter().flush()</code>.
 	 */
 	@Override
 	public PrintWriter getWriter() throws IOException {
@@ -187,7 +177,7 @@ public abstract class OnCommittedResponseWrapper extends HttpServletResponseWrap
 
 	/**
 	 * Makes sure {@link OnCommittedResponseWrapper#onResponseCommitted()} is invoked
-	 * before calling the superclass <code>flushBuffer()</code>
+	 * before calling the superclass <code>flushBuffer()</code>.
 	 */
 	@Override
 	public void flushBuffer() throws IOException {

@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.core;
@@ -41,7 +30,7 @@ public final class Saml2ResponseValidatorResult {
 	}
 
 	/**
-	 * Say whether this result indicates success
+	 * Say whether this result indicates success.
 	 * @return whether this result has errors
 	 */
 	public boolean hasErrors() {
@@ -49,7 +38,7 @@ public final class Saml2ResponseValidatorResult {
 	}
 
 	/**
-	 * Return error details regarding the validation attempt
+	 * Return error details regarding the validation attempt.
 	 * @return the collection of results in this result, if any; returns an empty list
 	 * otherwise
 	 */
@@ -59,7 +48,7 @@ public final class Saml2ResponseValidatorResult {
 
 	/**
 	 * Return a new {@link Saml2ResponseValidatorResult} that contains both the given
-	 * {@link Saml2Error} and the errors from the result
+	 * {@link Saml2Error} and the errors from the result.
 	 * @param error the {@link Saml2Error} to append
 	 * @return a new {@link Saml2ResponseValidatorResult} for further reporting
 	 */
@@ -84,7 +73,7 @@ public final class Saml2ResponseValidatorResult {
 	}
 
 	/**
-	 * Construct a successful {@link Saml2ResponseValidatorResult}
+	 * Construct a successful {@link Saml2ResponseValidatorResult}.
 	 * @return an {@link Saml2ResponseValidatorResult} with no errors
 	 */
 	public static Saml2ResponseValidatorResult success() {
@@ -92,7 +81,7 @@ public final class Saml2ResponseValidatorResult {
 	}
 
 	/**
-	 * Construct a failure {@link Saml2ResponseValidatorResult} with the provided detail
+	 * Construct a failure {@link Saml2ResponseValidatorResult} with the provided detail.
 	 * @param errors the list of errors
 	 * @return an {@link Saml2ResponseValidatorResult} with the errors specified
 	 */
@@ -101,7 +90,7 @@ public final class Saml2ResponseValidatorResult {
 	}
 
 	/**
-	 * Construct a failure {@link Saml2ResponseValidatorResult} with the provided detail
+	 * Construct a failure {@link Saml2ResponseValidatorResult} with the provided detail.
 	 * @param errors the list of errors
 	 * @return an {@link Saml2ResponseValidatorResult} with the errors specified
 	 */

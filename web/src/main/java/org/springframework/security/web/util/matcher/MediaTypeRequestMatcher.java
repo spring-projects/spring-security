@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.util.matcher;
@@ -155,7 +144,7 @@ public final class MediaTypeRequestMatcher implements RequestMatcher {
 	private Set<MediaType> ignoredMediaTypes = Collections.emptySet();
 
 	/**
-	 * Creates an instance
+	 * Creates an instance.
 	 * @param matchingMediaTypes the {@link MediaType} that will make the http request.
 	 * @since 5.2
 	 */
@@ -164,7 +153,7 @@ public final class MediaTypeRequestMatcher implements RequestMatcher {
 	}
 
 	/**
-	 * Creates an instance
+	 * Creates an instance.
 	 * @param matchingMediaTypes the {@link MediaType} that will make the http request.
 	 * @since 5.2
 	 */
@@ -173,7 +162,7 @@ public final class MediaTypeRequestMatcher implements RequestMatcher {
 	}
 
 	/**
-	 * Creates an instance
+	 * Creates an instance.
 	 * @param contentNegotiationStrategy the {@link ContentNegotiationStrategy} to use
 	 * @param matchingMediaTypes the {@link MediaType} that will make the
 	 * {@link RequestMatcher} return true
@@ -184,7 +173,7 @@ public final class MediaTypeRequestMatcher implements RequestMatcher {
 	}
 
 	/**
-	 * Creates an instance
+	 * Creates an instance.
 	 * @param contentNegotiationStrategy the {@link ContentNegotiationStrategy} to use
 	 * @param matchingMediaTypes the {@link MediaType} that will make the
 	 * {@link RequestMatcher} return true

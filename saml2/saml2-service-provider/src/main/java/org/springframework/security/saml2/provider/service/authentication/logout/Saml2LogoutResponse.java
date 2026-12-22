@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.authentication.logout;
@@ -70,7 +59,7 @@ public final class Saml2LogoutResponse {
 
 	/**
 	 * Get the response location of the asserting party's <a href=
-	 * "https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf#page=7">SingleLogoutService</a>
+	 * "https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf#page=7">SingleLogoutService</a>.
 	 * @return the SingleLogoutService response location
 	 */
 	public String getResponseLocation() {
@@ -79,7 +68,7 @@ public final class Saml2LogoutResponse {
 
 	/**
 	 * Get the binding for the asserting party's <a href=
-	 * "https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf#page=7">SingleLogoutService</a>
+	 * "https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf#page=7">SingleLogoutService</a>.
 	 * @return the SingleLogoutService binding
 	 */
 	public Saml2MessageBinding getBinding() {
@@ -87,7 +76,7 @@ public final class Saml2LogoutResponse {
 	}
 
 	/**
-	 * Get the signed and serialized &lt;saml2:LogoutResponse&gt; payload
+	 * Get the signed and serialized &lt;saml2:LogoutResponse&gt; payload.
 	 * @return the signed and serialized &lt;saml2:LogoutResponse&gt; payload
 	 */
 	public String getSamlResponse() {
@@ -97,7 +86,7 @@ public final class Saml2LogoutResponse {
 	}
 
 	/**
-	 * The relay state associated with this Logout Request
+	 * The relay state associated with this Logout Request.
 	 * @return the relay state
 	 */
 	public @Nullable String getRelayState() {
@@ -107,7 +96,7 @@ public final class Saml2LogoutResponse {
 	/**
 	 * Get the {@code name} parameter, a short-hand for <code>
 	 *	getParameters().get(name)
-	 * </code>
+	 * </code>.
 	 *
 	 * Useful when specifying additional query parameters for the Logout Response
 	 * @param name the parameter's name
@@ -118,7 +107,7 @@ public final class Saml2LogoutResponse {
 	}
 
 	/**
-	 * Get all parameters
+	 * Get all parameters.
 	 *
 	 * Useful when specifying additional query parameters for the Logout Response
 	 * @return the Logout Response query parameters
@@ -138,7 +127,7 @@ public final class Saml2LogoutResponse {
 	}
 
 	/**
-	 * Create a {@link Builder} instance from this {@link RelyingPartyRegistration}
+	 * Create a {@link Builder} instance from this {@link RelyingPartyRegistration}.
 	 *
 	 * Specifically, this will pull the <a href=
 	 * "https://docs.oasis-open.org/security/saml/v2.0/saml-metadata-2.0-os.pdf#page=7">SingleLogoutService</a>
@@ -207,7 +196,7 @@ public final class Saml2LogoutResponse {
 
 		/**
 		 * Use this value for the relay state when sending the Logout Request to the
-		 * asserting party
+		 * asserting party.
 		 *
 		 * It should not be URL-encoded as this will be done when the response is sent
 		 * @param relayState the relay state
@@ -219,7 +208,7 @@ public final class Saml2LogoutResponse {
 		}
 
 		/**
-		 * Use this {@link Consumer} to modify the set of query parameters
+		 * Use this {@link Consumer} to modify the set of query parameters.
 		 *
 		 * No parameter should be URL-encoded as this will be done when the response is
 		 * sent, though any signature specified should be Base64-encoded
@@ -247,7 +236,7 @@ public final class Saml2LogoutResponse {
 		}
 
 		/**
-		 * Build the {@link Saml2LogoutResponse}
+		 * Build the {@link Saml2LogoutResponse}.
 		 * @return a constructed {@link Saml2LogoutResponse}
 		 */
 		public Saml2LogoutResponse build() {

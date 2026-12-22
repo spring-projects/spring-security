@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.test.web.servlet.response;
@@ -24,7 +13,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultHandler;
 
 /**
- * Security related {@link MockMvc} {@link ResultHandler}s
+ * Security related {@link MockMvc} {@link ResultHandler}s.
  *
  * @author Marcus da Coregio
  * @since 5.6
@@ -36,7 +25,7 @@ public final class SecurityMockMvcResultHandlers {
 
 	/**
 	 * Exports the {@link SecurityContext} from {@link TestSecurityContextHolder} to
-	 * {@link SecurityContextHolder}
+	 * {@link SecurityContextHolder}.
 	 */
 	public static ResultHandler exportTestSecurityContext() {
 		return new ExportTestSecurityContextHandler();
@@ -44,7 +33,7 @@ public final class SecurityMockMvcResultHandlers {
 
 	/**
 	 * A {@link ResultHandler} that copies the {@link SecurityContext} from
-	 * {@link TestSecurityContextHolder} to {@link SecurityContextHolder}
+	 * {@link TestSecurityContextHolder} to {@link SecurityContextHolder}.
 	 *
 	 * @author Marcus da Coregio
 	 * @since 5.6

@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.core;
@@ -36,7 +25,8 @@ import org.jspecify.annotations.Nullable;
 public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 
 	/**
-	 * Returns the indicator {@code (active)} whether or not the token is currently active
+	 * Returns the indicator {@code (active)} whether or not the token is currently
+	 * active.
 	 * @return the indicator whether or not the token is currently active
 	 */
 	default boolean isActive() {
@@ -56,7 +46,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	/**
 	 * Returns the client identifier {@code (client_id)} for the token, or {@code null} if
 	 * it does not exist.
-	 * @return the client identifier for the token, or {@code null} if it does not exist
+	 * @return the client identifier for the token, or {@code null} if it does not exist.
 	 */
 	default @Nullable String getClientId() {
 		return getClaimAsString(OAuth2TokenIntrospectionClaimNames.CLIENT_ID);
@@ -65,7 +55,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	/**
 	 * Returns the scopes {@code (scope)} associated with the token, or {@code null} if it
 	 * does not exist.
-	 * @return the scopes associated with the token, or {@code null} if it does not exist
+	 * @return the scopes associated with the token, or {@code null} if it does not exist.
 	 */
 	default @Nullable List<String> getScopes() {
 		return getClaimAsStringList(OAuth2TokenIntrospectionClaimNames.SCOPE);
@@ -85,7 +75,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	 * Returns a timestamp {@code (exp)} indicating when the token expires, or
 	 * {@code null} if it does not exist.
 	 * @return a timestamp indicating when the token expires, or {@code null} if it does
-	 * not exist
+	 * not exist.
 	 */
 	default @Nullable Instant getExpiresAt() {
 		return getClaimAsInstant(OAuth2TokenIntrospectionClaimNames.EXP);
@@ -95,7 +85,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	 * Returns a timestamp {@code (iat)} indicating when the token was issued, or
 	 * {@code null} if it does not exist.
 	 * @return a timestamp indicating when the token was issued, or {@code null} if it
-	 * does not exist
+	 * does not exist.
 	 */
 	default @Nullable Instant getIssuedAt() {
 		return getClaimAsInstant(OAuth2TokenIntrospectionClaimNames.IAT);
@@ -105,7 +95,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	 * Returns a timestamp {@code (nbf)} indicating when the token is not to be used
 	 * before, or {@code null} if it does not exist.
 	 * @return a timestamp indicating when the token is not to be used before, or
-	 * {@code null} if it does not exist
+	 * {@code null} if it does not exist.
 	 */
 	default @Nullable Instant getNotBefore() {
 		return getClaimAsInstant(OAuth2TokenIntrospectionClaimNames.NBF);
@@ -124,7 +114,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	/**
 	 * Returns the intended audience {@code (aud)} for the token, or {@code null} if it
 	 * does not exist.
-	 * @return the intended audience for the token, or {@code null} if it does not exist
+	 * @return the intended audience for the token, or {@code null} if it does not exist.
 	 */
 	default @Nullable List<String> getAudience() {
 		return getClaimAsStringList(OAuth2TokenIntrospectionClaimNames.AUD);
@@ -133,7 +123,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	/**
 	 * Returns the issuer {@code (iss)} of the token, or {@code null} if it does not
 	 * exist.
-	 * @return the issuer of the token, or {@code null} if it does not exist
+	 * @return the issuer of the token, or {@code null} if it does not exist.
 	 */
 	default @Nullable URL getIssuer() {
 		return getClaimAsURL(OAuth2TokenIntrospectionClaimNames.ISS);
@@ -142,7 +132,7 @@ public interface OAuth2TokenIntrospectionClaimAccessor extends ClaimAccessor {
 	/**
 	 * Returns the identifier {@code (jti)} for the token, or {@code null} if it does not
 	 * exist.
-	 * @return the identifier for the token, or {@code null} if it does not exist
+	 * @return the identifier for the token, or {@code null} if it does not exist.
 	 */
 	default @Nullable String getId() {
 		return getClaimAsString(OAuth2TokenIntrospectionClaimNames.JTI);

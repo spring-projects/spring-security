@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.authentication.preauth;
@@ -297,6 +286,7 @@ public abstract class AbstractPreAuthenticatedProcessingFilter extends GenericFi
 	}
 
 	/**
+	 * Sets the {@link ApplicationEventPublisher} to use.
 	 * @param anApplicationEventPublisher The ApplicationEventPublisher to use
 	 */
 	@Override
@@ -326,6 +316,7 @@ public abstract class AbstractPreAuthenticatedProcessingFilter extends GenericFi
 	}
 
 	/**
+	 * Sets the {@link AuthenticationDetailsSource} to use.
 	 * @param authenticationDetailsSource The AuthenticationDetailsSource to use
 	 */
 	public void setAuthenticationDetailsSource(
@@ -339,6 +330,7 @@ public abstract class AbstractPreAuthenticatedProcessingFilter extends GenericFi
 	}
 
 	/**
+	 * Sets the {@link AuthenticationManager} to use.
 	 * @param authenticationManager The AuthenticationManager to use
 	 */
 	public void setAuthenticationManager(AuthenticationManager authenticationManager) {
@@ -413,7 +405,7 @@ public abstract class AbstractPreAuthenticatedProcessingFilter extends GenericFi
 	}
 
 	/**
-	 * Override to extract the principal information from the current request
+	 * Override to extract the principal information from the current request.
 	 */
 	protected abstract @Nullable Object getPreAuthenticatedPrincipal(HttpServletRequest request);
 
@@ -425,7 +417,7 @@ public abstract class AbstractPreAuthenticatedProcessingFilter extends GenericFi
 	protected abstract @Nullable Object getPreAuthenticatedCredentials(HttpServletRequest request);
 
 	/**
-	 * Request matcher for default auth check logic
+	 * Request matcher for default auth check logic.
 	 */
 	private class PreAuthenticatedProcessingRequestMatcher implements RequestMatcher {
 

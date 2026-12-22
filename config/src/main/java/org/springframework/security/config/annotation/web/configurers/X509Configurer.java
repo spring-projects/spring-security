@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers;
@@ -91,7 +80,7 @@ public final class X509Configurer<H extends HttpSecurityBuilder<H>>
 	private AuthenticationDetailsSource<HttpServletRequest, PreAuthenticatedGrantedAuthoritiesWebAuthenticationDetails> authenticationDetailsSource;
 
 	/**
-	 * Creates a new instance
+	 * Creates a new instance.
 	 *
 	 * @see HttpSecurity#x509(Customizer)
 	 */
@@ -111,7 +100,7 @@ public final class X509Configurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Specifies the {@link X509PrincipalExtractor}
+	 * Specifies the {@link X509PrincipalExtractor}.
 	 * @param x509PrincipalExtractor the {@link X509PrincipalExtractor} to use
 	 * @return the {@link X509Configurer} to use
 	 */
@@ -121,7 +110,7 @@ public final class X509Configurer<H extends HttpSecurityBuilder<H>>
 	}
 
 	/**
-	 * Specifies the {@link AuthenticationDetailsSource}
+	 * Specifies the {@link AuthenticationDetailsSource}.
 	 * @param authenticationDetailsSource the {@link AuthenticationDetailsSource} to use
 	 * @return the {@link X509Configurer} to use
 	 */

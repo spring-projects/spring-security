@@ -1,17 +1,6 @@
 /*
- * Copyright 2004, 2005, 2006 Acegi Technology Pty Limited
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.cas.authentication;
@@ -20,11 +9,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.apache.commons.logging.Log;
 import org.apereo.cas.client.validation.Assertion;
 import org.apereo.cas.client.validation.AssertionImpl;
 import org.apereo.cas.client.validation.TicketValidator;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
+import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.SecurityAssertions;
@@ -42,6 +35,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsChecker;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -50,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -111,6 +106,36 @@ public class CasAuthenticationProviderTests {
 		cap.setTicketValidator(new MockTicketValidator(false));
 		Authentication laterResult = cap.authenticate(result);
 		assertThat(laterResult).isEqualTo(result);
+	}
+
+	@Test
+	public void statelessAuthenticationLogsTheSameHashedTicketForLookupAndCaching() throws Exception {
+		CasAuthenticationProvider cap = new CasAuthenticationProvider();
+		cap.setAuthenticationUserDetailsService(new MockAuthoritiesPopulator());
+		cap.setKey("qwerty");
+		SpringCacheBasedTicketCache cache = new SpringCacheBasedTicketCache(new ConcurrentMapCache("tickets"));
+		Log logger = mock(Log.class);
+		given(logger.isTraceEnabled()).willReturn(true);
+		given(logger.isDebugEnabled()).willReturn(true);
+		ReflectionTestUtils.setField(cache, "logger", logger);
+		cap.setStatelessTicketCache(cache);
+		cap.setTicketValidator(new MockTicketValidator(true));
+		cap.setServiceProperties(makeServiceProperties());
+		cap.afterPropertiesSet();
+		cap.authenticate(CasServiceTicketAuthenticationToken.stateless("ST-456"));
+		cap.authenticate(CasServiceTicketAuthenticationToken.stateless("ST-456"));
+		ArgumentCaptor<Object> messages = ArgumentCaptor.forClass(Object.class);
+		InOrder inOrder = inOrder(logger);
+		inOrder.verify(logger).trace(messages.capture());
+		inOrder.verify(logger).debug(messages.capture());
+		inOrder.verify(logger).trace(messages.capture());
+		inOrder.verify(logger).debug(messages.capture());
+		String hashed = messages.getAllValues().get(0).toString().replaceAll(".*\\[HASHED\\] ([0-9a-f]{64}).*", "$1");
+		assertThat(messages.getAllValues().stream().map(Object::toString)).containsExactly(
+				"Did not find cached authentication for service ticket '[HASHED] " + hashed + "'",
+				"Caching authentication for service ticket '[HASHED] " + hashed + "'",
+				"Found cached authentication for service ticket '[HASHED] " + hashed + "'",
+				"Caching authentication for service ticket '[HASHED] " + hashed + "'");
 	}
 
 	@Test

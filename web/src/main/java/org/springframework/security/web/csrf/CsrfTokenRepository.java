@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.csrf;
@@ -34,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 public interface CsrfTokenRepository {
 
 	/**
-	 * Generates a {@link CsrfToken}
+	 * Generates a {@link CsrfToken}.
 	 * @param request the {@link HttpServletRequest} to use
 	 * @return the {@link CsrfToken} that was generated. Cannot be null.
 	 */
@@ -51,7 +40,7 @@ public interface CsrfTokenRepository {
 	void saveToken(@Nullable CsrfToken token, HttpServletRequest request, HttpServletResponse response);
 
 	/**
-	 * Loads the expected {@link CsrfToken} from the {@link HttpServletRequest}
+	 * Loads the expected {@link CsrfToken} from the {@link HttpServletRequest}.
 	 * @param request the {@link HttpServletRequest} to use
 	 * @return the {@link CsrfToken} or null if none exists
 	 */

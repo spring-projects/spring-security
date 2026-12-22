@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.core.context;
@@ -21,7 +10,7 @@ import java.util.function.Supplier;
 import org.springframework.context.ApplicationEvent;
 
 /**
- * An event that represents a change in {@link SecurityContext}
+ * An event that represents a change in {@link SecurityContext}.
  *
  * @author Josh Cummings
  * @since 5.6
@@ -36,7 +25,7 @@ public class SecurityContextChangedEvent extends ApplicationEvent {
 	private final Supplier<SecurityContext> newContext;
 
 	/**
-	 * Construct an event
+	 * Construct an event.
 	 * @param oldContext the old security context
 	 * @param newContext the new security context, use
 	 * {@link SecurityContextChangedEvent#NO_CONTEXT} for if the context is cleared
@@ -49,7 +38,7 @@ public class SecurityContextChangedEvent extends ApplicationEvent {
 	}
 
 	/**
-	 * Construct an event
+	 * Construct an event.
 	 * @param oldContext the old security context
 	 * @param newContext the new security context
 	 */
@@ -59,7 +48,7 @@ public class SecurityContextChangedEvent extends ApplicationEvent {
 
 	/**
 	 * Get the {@link SecurityContext} set on the {@link SecurityContextHolder}
-	 * immediately previous to this event
+	 * immediately previous to this event.
 	 * @return the previous {@link SecurityContext}
 	 */
 	public SecurityContext getOldContext() {
@@ -68,7 +57,7 @@ public class SecurityContextChangedEvent extends ApplicationEvent {
 
 	/**
 	 * Get the {@link SecurityContext} set on the {@link SecurityContextHolder} as of this
-	 * event
+	 * event.
 	 * @return the current {@link SecurityContext}
 	 */
 	public SecurityContext getNewContext() {

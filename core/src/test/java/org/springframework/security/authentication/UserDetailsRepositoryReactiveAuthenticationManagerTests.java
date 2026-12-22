@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.authentication;
@@ -36,6 +25,7 @@ import org.springframework.security.core.userdetails.ReactiveUserDetailsService;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsChecker;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,6 +37,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
@@ -88,6 +79,12 @@ public class UserDetailsRepositoryReactiveAuthenticationManagerTests {
 	@Test
 	public void setSchedulerWhenNullThenIllegalArgumentException() {
 		assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> this.manager.setScheduler(null));
+	}
+
+	@Test
+	public void setPostAuthenticationChecksWhenNullThenIllegalArgumentException() {
+		assertThatExceptionOfType(IllegalArgumentException.class)
+			.isThrownBy(() -> this.manager.setPostAuthenticationChecks(null));
 	}
 
 	@Test
@@ -165,6 +162,53 @@ public class UserDetailsRepositoryReactiveAuthenticationManagerTests {
 	}
 
 	@Test
+	public void authenticateWhenUserNotFoundThenPasswordEncoded() {
+		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.empty());
+		given(this.encoder.encode(any())).willReturn("encoded");
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated("missing",
+				"password");
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.manager.authenticate(token).block());
+		verify(this.encoder).matches(eq("password"), any());
+	}
+
+	@Test
+	public void authenticateWhenUserNotFoundAndNoCredentialsThenPasswordEncoderNotInvoked() {
+		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.empty());
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated("missing",
+				null);
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.manager.authenticate(token).block());
+		verifyNoInteractions(this.encoder);
+	}
+
+	@Test
+	public void authenticateWhenUserFoundAndNoCredentialsThenBadCredentials() {
+		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.just(this.user));
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated(this.user,
+				null);
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.manager.authenticate(token).block());
+		verifyNoInteractions(this.encoder);
+	}
+
+	@Test
+	public void authenticateWhenUserDetailsServiceErrorsWithUsernameNotFoundThenPasswordEncoded() {
+		given(this.userDetailsService.findByUsername(any()))
+			.willReturn(Mono.error(new UsernameNotFoundException("missing")));
+		given(this.encoder.encode(any())).willReturn("encoded");
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated("missing",
+				"password");
+		assertThatExceptionOfType(BadCredentialsException.class)
+			.isThrownBy(() -> this.manager.authenticate(token).block());
+		verify(this.encoder).matches(eq("password"), any());
+	}
+
+	@Test
 	public void authenticateWhenPostAuthenticationChecksNotSet() {
 		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.just(this.user));
 		given(this.encoder.matches(any(), any())).willReturn(true);
@@ -206,6 +250,40 @@ public class UserDetailsRepositoryReactiveAuthenticationManagerTests {
 		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated(lockedUser,
 				lockedUser.getPassword());
 		assertThatExceptionOfType(LockedException.class).isThrownBy(() -> this.manager.authenticate(token).block());
+	}
+
+	@Test
+	public void authenticateWhenAccountLockedThenPasswordEncoded() {
+		// @formatter:off
+		UserDetails lockedUser = User.withUsername("user")
+				.password("password")
+				.roles("USER")
+				.accountLocked(true)
+				.build();
+		// @formatter:on
+		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.just(lockedUser));
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated(lockedUser,
+				"wrong-password");
+		assertThatExceptionOfType(LockedException.class).isThrownBy(() -> this.manager.authenticate(token).block());
+		verify(this.encoder).matches(eq("wrong-password"), eq(lockedUser.getPassword()));
+	}
+
+	@Test
+	public void authenticateWhenAccountLockedAndNoCredentialsThenPasswordEncoderNotInvoked() {
+		// @formatter:off
+		UserDetails lockedUser = User.withUsername("user")
+				.password("password")
+				.roles("USER")
+				.accountLocked(true)
+				.build();
+		// @formatter:on
+		given(this.userDetailsService.findByUsername(any())).willReturn(Mono.just(lockedUser));
+		this.manager.setPasswordEncoder(this.encoder);
+		UsernamePasswordAuthenticationToken token = UsernamePasswordAuthenticationToken.unauthenticated(lockedUser,
+				null);
+		assertThatExceptionOfType(LockedException.class).isThrownBy(() -> this.manager.authenticate(token).block());
+		verifyNoInteractions(this.encoder);
 	}
 
 	@Test

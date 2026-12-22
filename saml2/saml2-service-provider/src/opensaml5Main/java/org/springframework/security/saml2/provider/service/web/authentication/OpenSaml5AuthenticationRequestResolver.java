@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.web.authentication;
@@ -46,7 +35,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 	private final BaseOpenSamlAuthenticationRequestResolver delegate;
 
 	/**
-	 * Construct an {@link OpenSaml5AuthenticationRequestResolver}
+	 * Construct an {@link OpenSaml5AuthenticationRequestResolver}.
 	 * @param registrations a repository for relying and asserting party configuration
 	 * @since 6.1
 	 */
@@ -60,7 +49,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 	}
 
 	/**
-	 * Construct a {@link OpenSaml5AuthenticationRequestResolver}
+	 * Construct a {@link OpenSaml5AuthenticationRequestResolver}.
 	 */
 	public OpenSaml5AuthenticationRequestResolver(RelyingPartyRegistrationResolver relyingPartyRegistrationResolver) {
 		this.delegate = new BaseOpenSamlAuthenticationRequestResolver(relyingPartyRegistrationResolver,
@@ -73,7 +62,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 	}
 
 	/**
-	 * Set a {@link Consumer} for modifying the OpenSAML {@link AuthnRequest}
+	 * Set a {@link Consumer} for modifying the OpenSAML {@link AuthnRequest}.
 	 * @param contextConsumer a consumer that accepts an {@link AuthnRequestContext}
 	 */
 	public void setAuthnRequestCustomizer(Consumer<AuthnRequestContext> contextConsumer) {
@@ -85,8 +74,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 
 	/**
 	 * Set the {@link RequestMatcher} to use for setting the
-	 * {@link BaseOpenSamlAuthenticationRequestResolver#setRequestMatcher(RequestMatcher)}
-	 * (RequestMatcher)}
+	 * {@link BaseOpenSamlAuthenticationRequestResolver#setRequestMatcher(RequestMatcher)}.
 	 * @param requestMatcher the {@link RequestMatcher} to identify authentication
 	 * requests.
 	 * @since 5.8
@@ -97,7 +85,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 	}
 
 	/**
-	 * Use this {@link Clock} for generating the issued {@link Instant}
+	 * Use this {@link Clock} for generating the issued {@link Instant}.
 	 * @param clock the {@link Clock} to use
 	 */
 	public void setClock(Clock clock) {
@@ -106,7 +94,7 @@ public final class OpenSaml5AuthenticationRequestResolver implements Saml2Authen
 	}
 
 	/**
-	 * Use this {@link Converter} to compute the RelayState
+	 * Use this {@link Converter} to compute the RelayState.
 	 * @param relayStateResolver the {@link Converter} to use
 	 * @since 5.8
 	 */

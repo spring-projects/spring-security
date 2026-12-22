@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.saml2.provider.service.registration;
@@ -70,7 +59,7 @@ public interface AssertingPartyMetadata extends Serializable {
 
 	/**
 	 * Get all verification {@link Saml2X509Credential}s associated with this asserting
-	 * party
+	 * party.
 	 * @return all verification {@link Saml2X509Credential}s associated with this
 	 * asserting party
 	 * @since 5.4
@@ -79,7 +68,7 @@ public interface AssertingPartyMetadata extends Serializable {
 
 	/**
 	 * Get all encryption {@link Saml2X509Credential}s associated with this asserting
-	 * party
+	 * party.
 	 * @return all encryption {@link Saml2X509Credential}s associated with this asserting
 	 * party
 	 * @since 5.4
@@ -172,7 +161,7 @@ public interface AssertingPartyMetadata extends Serializable {
 		B wantAuthnRequestsSigned(boolean wantAuthnRequestsSigned);
 
 		/**
-		 * Apply this {@link Consumer} to the list of SigningMethod Algorithms
+		 * Apply this {@link Consumer} to the list of SigningMethod Algorithms.
 		 * @param signingMethodAlgorithmsConsumer a {@link Consumer} of the list of
 		 * SigningMethod Algorithms
 		 * @return this {@link B} for further configuration
@@ -181,7 +170,7 @@ public interface AssertingPartyMetadata extends Serializable {
 		B signingAlgorithms(Consumer<List<String>> signingMethodAlgorithmsConsumer);
 
 		/**
-		 * Apply this {@link Consumer} to the list of {@link Saml2X509Credential}s
+		 * Apply this {@link Consumer} to the list of {@link Saml2X509Credential}s.
 		 * @param credentialsConsumer a {@link Consumer} of the {@link List} of
 		 * {@link Saml2X509Credential}s
 		 * @return the {@link RelyingPartyRegistration.Builder} for further configuration
@@ -190,7 +179,7 @@ public interface AssertingPartyMetadata extends Serializable {
 		B verificationX509Credentials(Consumer<Collection<Saml2X509Credential>> credentialsConsumer);
 
 		/**
-		 * Apply this {@link Consumer} to the list of {@link Saml2X509Credential}s
+		 * Apply this {@link Consumer} to the list of {@link Saml2X509Credential}s.
 		 * @param credentialsConsumer a {@link Consumer} of the {@link List} of
 		 * {@link Saml2X509Credential}s
 		 * @return the {@link RelyingPartyRegistration.Builder} for further configuration
@@ -269,7 +258,7 @@ public interface AssertingPartyMetadata extends Serializable {
 
 		/**
 		 * Creates an immutable ProviderDetails object representing the configuration for
-		 * an Identity Provider, IDP
+		 * an Identity Provider, IDP.
 		 * @return immutable ProviderDetails object
 		 */
 		AssertingPartyMetadata build();

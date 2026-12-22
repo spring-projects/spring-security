@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.authorization;
@@ -31,9 +20,11 @@ import org.springframework.util.Assert;
  * An implementation of {@link AuthorizationEventPublisher} that uses Spring's event
  * publishing support.
  *
+ * <p>
  * Because {@link AuthorizationGrantedEvent}s typically require additional business logic
- * to decide whether to publish, this implementation only publishes
- * {@link AuthorizationDeniedEvent}s.
+ * to decide whether to publish, this implementation by default only publishes
+ * {@link AuthorizationDeniedEvent}s. To also publish {@link AuthorizationGrantedEvent}s,
+ * use {@link #setShouldPublishResult(Predicate)}.
  *
  * @author Parikshit Dutta
  * @author Josh Cummings
@@ -46,7 +37,7 @@ public final class SpringAuthorizationEventPublisher implements AuthorizationEve
 	private Predicate<AuthorizationResult> shouldPublishResult = (result) -> !result.isGranted();
 
 	/**
-	 * Construct this publisher using Spring's {@link ApplicationEventPublisher}
+	 * Construct this publisher using Spring's {@link ApplicationEventPublisher}.
 	 * @param eventPublisher
 	 */
 	public SpringAuthorizationEventPublisher(ApplicationEventPublisher eventPublisher) {
@@ -66,12 +57,20 @@ public final class SpringAuthorizationEventPublisher implements AuthorizationEve
 		if (!this.shouldPublishResult.test(result)) {
 			return;
 		}
-		AuthorizationDeniedEvent<T> failure = new AuthorizationDeniedEvent<>(authentication, object, result);
-		this.eventPublisher.publishEvent(failure);
+		if (result.isGranted()) {
+			this.eventPublisher.publishEvent(new AuthorizationGrantedEvent<>(authentication, object, result));
+			return;
+		}
+		this.eventPublisher.publishEvent(new AuthorizationDeniedEvent<>(authentication, object, result));
 	}
 
 	/**
 	 * Use this predicate to test whether to publish an event.
+	 *
+	 * <p>
+	 * A granted result that passes this test is published as an
+	 * {@link AuthorizationGrantedEvent}, and a denied result as an
+	 * {@link AuthorizationDeniedEvent}. By default, only denied results are published.
 	 *
 	 * <p>
 	 * Since you cannot publish a {@code null} event, checking for null is already
