@@ -225,4 +225,21 @@ public class Pbkdf2PasswordEncoderTests {
 		System.out.println("Iterations " + iterations);
 	}
 
+	@Test
+	public void matchesWhenEncodedPasswordShorterThanSaltThenFalse() {
+		assertThat(this.encoderSalt16.matches("password", "012345678901234567890123456789")).isFalse();
+	}
+
+	@Test
+	public void matchesWhenEncodedPasswordNotHexThenFalse() {
+		assertThat(this.encoder.matches("password", "not-a-hex-encoded-password")).isFalse();
+	}
+
+	@Test
+	public void matchesWhenEncodedPasswordNotBase64ThenFalse() {
+		Pbkdf2PasswordEncoder encoder = new Pbkdf2PasswordEncoder("", 16, 185000, 256);
+		encoder.setEncodeHashAsBase64(true);
+		assertThat(encoder.matches("password", "not*base64")).isFalse();
+	}
+
 }

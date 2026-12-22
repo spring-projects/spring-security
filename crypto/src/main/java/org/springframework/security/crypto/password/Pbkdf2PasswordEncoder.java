@@ -13,6 +13,9 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
+
 import org.springframework.security.crypto.codec.Hex;
 import org.springframework.security.crypto.codec.Utf8;
 import org.springframework.security.crypto.keygen.BytesKeyGenerator;
@@ -44,6 +47,8 @@ public class Pbkdf2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 	private static final int DEFAULT_HASH_WIDTH = 256; // SHA-256
 
 	private static final int DEFAULT_ITERATIONS = 310000;
+
+	private final Log logger = LogFactory.getLog(getClass());
 
 	private final BytesKeyGenerator saltGenerator;
 
@@ -198,7 +203,18 @@ public class Pbkdf2PasswordEncoder extends AbstractValidatingPasswordEncoder {
 
 	@Override
 	protected boolean matchesNonNull(String rawPassword, String encodedPassword) {
-		byte[] digested = decode(encodedPassword);
+		byte[] digested;
+		try {
+			digested = decode(encodedPassword);
+		}
+		catch (IllegalArgumentException ex) {
+			this.logger.warn("Malformed password hash", ex);
+			return false;
+		}
+		if (digested.length < this.saltGenerator.getKeyLength()) {
+			this.logger.warn("Malformed password hash");
+			return false;
+		}
 		byte[] salt = EncodingUtils.subArray(digested, 0, this.saltGenerator.getKeyLength());
 		return MessageDigest.isEqual(digested, encodedNonNullPassword(rawPassword, salt));
 	}
