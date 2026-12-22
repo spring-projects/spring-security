@@ -5,7 +5,6 @@
 
 package org.springframework.security.crypto.encrypt;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -14,7 +13,9 @@ import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.interfaces.RSAKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Objects;
 
 import javax.crypto.Cipher;
 
@@ -54,6 +55,8 @@ import org.springframework.security.crypto.keygen.KeyGenerators;
  */
 public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHolder {
 
+	private static final int PREFIX_LENGTH = 2;
+
 	private static final String DEFAULT_ENCODING = "UTF-8";
 
 	// The secret for encryption is random (so dictionary attack is not a danger)
@@ -68,6 +71,9 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 	private final PublicKey publicKey;
 
 	private final @Nullable PrivateKey privateKey;
+
+	// the length of one RSA block, which is the same for the public and private key
+	private final int blockLength;
 
 	private final Charset defaultCharset;
 
@@ -153,11 +159,18 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		this.privateKey = privateKey;
 		this.defaultCharset = Charset.forName(DEFAULT_ENCODING);
 		this.algorithm = algorithm;
-		if (publicKey instanceof RSAKey rsaKey) {
-			algorithm.validate(rsaKey);
+		if (!(publicKey instanceof RSAKey rsaKey)) {
+			throw new IllegalArgumentException("publicKey must be an RSAKey, but was " + publicKey.getAlgorithm());
 		}
+		algorithm.validate(rsaKey);
+		this.blockLength = getByteLength(rsaKey);
 		this.salt = isHex(salt) ? salt : new String(Hex.encode(salt.getBytes(this.defaultCharset)));
 		this.gcm = gcm;
+	}
+
+	private int getByteLength(RSAKey rsa) {
+		int n = rsa.getModulus().bitLength();
+		return (n + 7) >> 3;
 	}
 
 	@Override
@@ -189,7 +202,8 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		if (!canDecrypt()) {
 			throw new IllegalStateException("Encryptor is not configured for decryption");
 		}
-		return decrypt(encryptedByteArray, this.privateKey, this.algorithm, this.salt, this.gcm);
+		PrivateKey privateKey = Objects.requireNonNull(this.privateKey);
+		return decrypt(encryptedByteArray, privateKey, this.blockLength, this.algorithm, this.salt, this.gcm);
 	}
 
 	private static byte[] encrypt(byte[] text, PublicKey key, RsaAlgorithm alg, String salt, boolean gcm) {
@@ -221,33 +235,34 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		result.write(data);
 	}
 
-	private static int readInt(ByteArrayInputStream result) throws IOException {
-		byte[] b = new byte[2];
-		result.read(b);
-		return ((b[0] & 0xFF) << 8) | (b[1] & 0xFF);
+	/**
+	 * The same exception for every failure to decrypt, with no cause and no detail that
+	 * tells one case from another.
+	 */
+	private static IllegalStateException malformed() {
+		return new IllegalStateException("Cannot decrypt");
 	}
 
-	private static byte[] decrypt(byte[] text, @Nullable PrivateKey key, RsaAlgorithm alg, String salt, boolean gcm) {
-		ByteArrayInputStream input = new ByteArrayInputStream(text);
-		ByteArrayOutputStream output = new ByteArrayOutputStream(text.length);
+	private static byte[] decrypt(byte[] text, PrivateKey key, int blockLength, RsaAlgorithm alg, String salt,
+			boolean gcm) {
+		// The two-byte length prefix is redundant, since the RSA block always has the
+		// length of the modulus. It is written for compatibility with earlier releases
+		// and is skipped here instead of trusted.
+		int end = PREFIX_LENGTH + blockLength;
+		if (text.length < end) {
+			throw malformed();
+		}
 		try {
-			int length = readInt(input);
-			byte[] random = new byte[length];
-			input.read(random);
+			byte[] random = Arrays.copyOfRange(text, PREFIX_LENGTH, end);
+			byte[] buffer = Arrays.copyOfRange(text, end, text.length);
 			Cipher cipher = Cipher.getInstance(alg.getJceName());
 			cipher.init(Cipher.DECRYPT_MODE, key, alg.getParameters());
 			String secret = new String(Hex.encode(cipher.doFinal(random)));
-			byte[] buffer = new byte[text.length - random.length - 2];
-			input.read(buffer);
 			BytesEncryptor aes = gcm ? Encryptors.stronger(secret, salt) : Encryptors.standard(secret, salt);
-			output.write(aes.decrypt(buffer));
-			return output.toByteArray();
-		}
-		catch (RuntimeException ex) {
-			throw ex;
+			return aes.decrypt(buffer);
 		}
 		catch (Exception ex) {
-			throw new IllegalStateException("Cannot decrypt", ex);
+			throw malformed();
 		}
 	}
 

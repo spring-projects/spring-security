@@ -8,6 +8,7 @@ package org.springframework.security.crypto.encrypt;
 import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -140,6 +141,51 @@ public class RsaSecretEncryptorTests {
 		RsaSecretEncryptor pkcs1 = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA1_5);
 		String ciphertext = oaep.encrypt("encryptor");
 		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> pkcs1.decrypt(ciphertext));
+	}
+
+	@Test
+	public void decryptWhenMalformedThenIllegalStateException() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		int block = RsaRawEncryptor.getByteLength(RsaKeyHelper.parsePublicKey(this.encryptor.getPublicKey()));
+		byte[][] malformed = { new byte[0], new byte[1], Arrays.copyOf(valid, 2), Arrays.copyOf(valid, 2 + block - 1),
+				Arrays.copyOf(valid, 2 + block) };
+		for (byte[] input : malformed) {
+			assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(input))
+				.withMessage("Cannot decrypt")
+				.withNoCause();
+		}
+	}
+
+	@Test
+	public void decryptWhenPrefixDiffersThenPrefixIsIgnored() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		byte[] different = valid.clone();
+		different[0] = (byte) 0xFF;
+		different[1] = (byte) 0xFF;
+		assertThat(this.encryptor.decrypt(different)).isEqualTo("encryptor".getBytes());
+	}
+
+	@Test
+	public void decryptWhenMalformedThenSameFailureAsBadPadding() {
+		RsaSecretEncryptor other = new RsaSecretEncryptor();
+		byte[] foreign = other.encrypt("encryptor".getBytes());
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(foreign))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
+	}
+
+	@Test
+	public void decryptWhenAesPayloadCorruptThenSameFailureAsBadPadding() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		byte[] corrupt = valid.clone();
+		corrupt[corrupt.length - 1] ^= 0x01;
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(corrupt))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
+		byte[] truncated = Arrays.copyOf(valid, valid.length - 20);
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(truncated))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
 	}
 
 }
