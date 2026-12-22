@@ -68,7 +68,7 @@ As already mentioned, you begin by adding `@EnableMethodSecurity` to a `@Configu
 [[use-method-security]]
 [NOTE]
 ====
-This annotation and XML element supercede `@EnableGlobalMethodSecurity` and `<sec:global-method-security/>`, respectively.
+This annotation and XML element supersede `@EnableGlobalMethodSecurity` and `<sec:global-method-security/>`, respectively.
 They offer the following improvements:
 
 1. Uses the simplified `AuthorizationManager` API instead of metadata sources, config attributes, decision managers, and voters.
