@@ -162,6 +162,18 @@ public class PathPatternRequestMatcherTests {
 		assertThat(ServletRequestPathUtils.hasParsedRequestPath(request)).isTrue();
 	}
 
+	// gh-17203
+	@Test
+	void matcherWhenRequestForwardedThenMatchesForwardedPath() {
+		RequestMatcher original = pathPattern("/path-a");
+		RequestMatcher forwarded = pathPattern("/path-b");
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/path-a");
+		ServletRequestPathUtils.parseAndCache(request);
+		assertThat(original.matches(request)).isTrue();
+		request.setRequestURI("/path-b");
+		assertThat(forwarded.matches(request)).isTrue();
+	}
+
 	// gh-18911
 	@Test
 	void testEqualsWithSameAndDifferentHttpMethod() {

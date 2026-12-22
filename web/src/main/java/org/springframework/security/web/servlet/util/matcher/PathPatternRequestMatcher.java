@@ -134,11 +134,14 @@ public final class PathPatternRequestMatcher implements RequestMatcher {
 	}
 
 	private PathContainer getPathContainer(HttpServletRequest request) {
-		RequestPath path;
+		RequestPath path = null;
 		if (ServletRequestPathUtils.hasParsedRequestPath(request)) {
-			path = ServletRequestPathUtils.getParsedRequestPath(request);
+			RequestPath cached = ServletRequestPathUtils.getParsedRequestPath(request);
+			if (cached.value().equals(request.getRequestURI())) {
+				path = cached;
+			}
 		}
-		else {
+		if (path == null) {
 			path = ServletRequestPathUtils.parseAndCache(request);
 			ServletRequestPathUtils.clearParsedRequestPath(request);
 		}
