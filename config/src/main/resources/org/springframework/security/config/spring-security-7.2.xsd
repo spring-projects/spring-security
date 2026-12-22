@@ -544,7 +544,7 @@
       </xs:attribute>
       <xs:attribute name="authorization-manager-ref" type="xs:token">
          <xs:annotation>
-            <xs:documentation>Use this AuthorizationManager instead of the default (supercedes
+            <xs:documentation>Use this AuthorizationManager instead of the default (supersedes
                 use-authorization-manager)
                 </xs:documentation>
          </xs:annotation>
@@ -1148,7 +1148,7 @@
                <xs:annotation>
                   <xs:documentation>Sets up remember-me authentication. If used with the "key" attribute (or no attributes)
                 the cookie-only implementation will be used. Specifying "token-repository-ref" or
-                "remember-me-data-source-ref" will use the more secure, persisten token approach.
+                "remember-me-data-source-ref" will use the more secure, persistent token approach.
                 </xs:documentation>
                </xs:annotation>
                <xs:complexType>
@@ -2654,7 +2654,7 @@
       </xs:attribute>
       <xs:attribute name="invalid-session-url" type="xs:token">
          <xs:annotation>
-            <xs:documentation>The URL to which a user will be redirected if they submit an invalid session indentifier.
+            <xs:documentation>The URL to which a user will be redirected if they submit an invalid session identifier.
                 Typically used to detect session timeouts.
                 </xs:documentation>
          </xs:annotation>
@@ -3606,7 +3606,7 @@
    </xs:attributeGroup>
    <xs:element name="content-type-options">
       <xs:annotation>
-         <xs:documentation>Add a X-Content-Type-Options header to the resopnse. Value is always 'nosniff'.
+         <xs:documentation>Add a X-Content-Type-Options header to the response. Value is always 'nosniff'.
                 </xs:documentation>
       </xs:annotation>
       <xs:complexType>
