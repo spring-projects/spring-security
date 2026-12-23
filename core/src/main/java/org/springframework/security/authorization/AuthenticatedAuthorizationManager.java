@@ -107,6 +107,11 @@ public final class AuthenticatedAuthorizationManager<T> implements Authorization
 		return new AuthorizationDecision(granted);
 	}
 
+	@Override
+	public String toString() {
+		return "AuthenticatedAuthorizationManager[" + this.authorizationStrategy + "]";
+	}
+
 	private abstract static class AbstractAuthorizationStrategy {
 
 		AuthenticationTrustResolver trustResolver = new AuthenticationTrustResolverImpl();
@@ -127,6 +132,11 @@ public final class AuthenticatedAuthorizationManager<T> implements Authorization
 			return this.trustResolver.isAuthenticated(authentication);
 		}
 
+		@Override
+		public String toString() {
+			return "authenticated";
+		}
+
 	}
 
 	private static final class FullyAuthenticatedAuthorizationStrategy extends AuthenticatedAuthorizationStrategy {
@@ -134,6 +144,11 @@ public final class AuthenticatedAuthorizationManager<T> implements Authorization
 		@Override
 		boolean isGranted(Authentication authentication) {
 			return this.trustResolver.isFullyAuthenticated(authentication);
+		}
+
+		@Override
+		public String toString() {
+			return "fullyAuthenticated";
 		}
 
 	}
@@ -145,6 +160,11 @@ public final class AuthenticatedAuthorizationManager<T> implements Authorization
 			return this.trustResolver.isAnonymous(authentication);
 		}
 
+		@Override
+		public String toString() {
+			return "anonymous";
+		}
+
 	}
 
 	private static final class RememberMeAuthorizationStrategy extends AbstractAuthorizationStrategy {
@@ -152,6 +172,11 @@ public final class AuthenticatedAuthorizationManager<T> implements Authorization
 		@Override
 		boolean isGranted(Authentication authentication) {
 			return this.trustResolver.isRememberMe(authentication);
+		}
+
+		@Override
+		public String toString() {
+			return "rememberMe";
 		}
 
 	}

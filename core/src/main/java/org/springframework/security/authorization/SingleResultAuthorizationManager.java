@@ -52,4 +52,9 @@ public final class SingleResultAuthorizationManager<C> implements AuthorizationM
 		return (SingleResultAuthorizationManager<C>) PERMIT_MANAGER;
 	}
 
+	@Override
+	public String toString() {
+		return "SingleResultAuthorizationManager[granted=" + this.result.isGranted() + "]";
+	}
+
 }
