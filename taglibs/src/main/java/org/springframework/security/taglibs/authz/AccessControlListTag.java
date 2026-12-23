@@ -70,6 +70,10 @@ public class AccessControlListTag extends TagSupport {
 		if ((null == this.hasPermission) || "".equals(this.hasPermission)) {
 			return skipBody();
 		}
+		List<Object> requiredPermissions = parseHasPermission(this.hasPermission);
+		if (requiredPermissions.isEmpty()) {
+			return skipBody();
+		}
 		initializeIfRequired();
 		if (this.domainObject == null) {
 			logger.debug("domainObject resolved to null, so including tag body");
@@ -81,7 +85,6 @@ public class AccessControlListTag extends TagSupport {
 			logger.debug("SecurityContextHolder did not return a non-null Authentication object, so skipping tag body");
 			return skipBody();
 		}
-		List<Object> requiredPermissions = parseHasPermission(this.hasPermission);
 		for (Object requiredPermission : requiredPermissions) {
 			if (!this.permissionEvaluator.hasPermission(authentication, this.domainObject, requiredPermission)) {
 				return skipBody();
