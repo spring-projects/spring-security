@@ -288,7 +288,16 @@ public abstract class AbstractRememberMeServices
 		if (this.alwaysRemember) {
 			return true;
 		}
-		String paramValue = request.getParameter(parameter);
+		String paramValue;
+		try {
+			paramValue = request.getParameter(parameter);
+		}
+		catch (IllegalStateException ex) {
+			this.logger.debug(
+					LogMessage.format("Did not send remember-me cookie (failed to read parameter '%s')", parameter),
+					ex);
+			return false;
+		}
 		if (paramValue != null) {
 			if (paramValue.equalsIgnoreCase("true") || paramValue.equalsIgnoreCase("on")
 					|| paramValue.equalsIgnoreCase("yes") || paramValue.equals("1")) {
