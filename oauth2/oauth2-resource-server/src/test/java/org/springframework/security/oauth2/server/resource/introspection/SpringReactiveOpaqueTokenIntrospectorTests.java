@@ -47,6 +47,7 @@ import static org.mockito.Mockito.verify;
 /**
  * Tests for {@link SpringReactiveOpaqueTokenIntrospector}
  */
+@SuppressWarnings("removal")
 public class SpringReactiveOpaqueTokenIntrospectorTests {
 
 	private static final ParameterizedTypeReference<Map<String, Object>> STRING_OBJECT_MAP = new ParameterizedTypeReference<Map<String, Object>>() {
@@ -322,6 +323,18 @@ public class SpringReactiveOpaqueTokenIntrospectorTests {
 	public void builderWhenMissingClientCredentialsThenThrowsException() {
 		assertThatExceptionOfType(IllegalArgumentException.class)
 			.isThrownBy(() -> SpringReactiveOpaqueTokenIntrospector.withIntrospectionUri(INTROSPECTION_URL).build());
+	}
+
+	@Test
+	public void builderWhenClientIdIsNullThenIllegalArgumentException() {
+		assertThatIllegalArgumentException().isThrownBy(
+				() -> SpringReactiveOpaqueTokenIntrospector.withIntrospectionUri(INTROSPECTION_URL).clientId(null));
+	}
+
+	@Test
+	public void builderWhenClientSecretIsNullThenIllegalArgumentException() {
+		assertThatIllegalArgumentException().isThrownBy(
+				() -> SpringReactiveOpaqueTokenIntrospector.withIntrospectionUri(INTROSPECTION_URL).clientSecret(null));
 	}
 
 	private WebClient mockResponse(String response) {
