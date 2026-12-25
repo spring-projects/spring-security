@@ -704,7 +704,9 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 
 	@Test
 	public void authenticateWhenRefreshTokenClaimedByConcurrentRequestThenDeniedWithoutSave() {
-		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+			.tokenSettings(TokenSettings.builder().reuseRefreshTokens(false).build())
+			.build();
 		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
 		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
 		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
@@ -819,8 +821,30 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 	}
 
 	@Test
-	public void authenticateWhenRefreshTokenReplayedWhileRedeemingThenIssuedTokensRevoked() {
+	public void authenticateWhenReuseRefreshTokensAndClaimedByConcurrentRequestThenSucceeds() {
 		RegisteredClient registeredClient = TestRegisteredClients.registeredClient().build();
+		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
+		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
+		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
+				eq(OAuth2TokenType.REFRESH_TOKEN)))
+			.willReturn(authorization);
+		OAuth2TokenSingleUseRegistry singleUseRegistry = new OAuth2TokenSingleUseRegistry();
+		singleUseRegistry.claim(refreshToken, null);
+		singleUseRegistry.replayed(refreshToken, null);
+		this.authenticationProvider.setTokenSingleUseRegistry(singleUseRegistry);
+		OAuth2ClientAuthenticationToken clientPrincipal = new OAuth2ClientAuthenticationToken(registeredClient,
+				ClientAuthenticationMethod.CLIENT_SECRET_BASIC, registeredClient.getClientSecret());
+		OAuth2RefreshTokenAuthenticationToken authentication = new OAuth2RefreshTokenAuthenticationToken(
+				refreshToken.getTokenValue(), clientPrincipal, null, null);
+
+		assertThat(this.authenticationProvider.authenticate(authentication)).isNotNull();
+	}
+
+	@Test
+	public void authenticateWhenRefreshTokenReplayedWhileRedeemingThenIssuedTokensRevoked() {
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+			.tokenSettings(TokenSettings.builder().reuseRefreshTokens(false).build())
+			.build();
 		OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
 		OAuth2RefreshToken refreshToken = authorization.getRefreshToken().getToken();
 		given(this.authorizationService.findByToken(eq(refreshToken.getTokenValue()),
@@ -880,14 +904,16 @@ public class OAuth2RefreshTokenAuthenticationProviderTests {
 		int threads = 20;
 		for (int round = 0; round < 10; round++) {
 			RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
-				.tokenSettings(TokenSettings.builder().accessTokenFormat(OAuth2TokenFormat.REFERENCE).build())
+				.tokenSettings(TokenSettings.builder()
+					.reuseRefreshTokens(false)
+					.accessTokenFormat(OAuth2TokenFormat.REFERENCE)
+					.build())
 				.build();
 			OAuth2Authorization authorization = TestOAuth2Authorizations.authorization(registeredClient).build();
 			InMemoryOAuth2AuthorizationService authorizationService = new InMemoryOAuth2AuthorizationService(
 					authorization);
 
-			// The refresh token is reusable, so it can legitimately be processed again
-			// once a request has completed. To make the requests overlap regardless of
+			// To make the requests overlap regardless of
 			// how the threads are scheduled, the first request to generate tokens is held
 			// (while it still holds the claim) until every other request has been denied.
 			CountDownLatch othersDenied = new CountDownLatch(threads - 1);

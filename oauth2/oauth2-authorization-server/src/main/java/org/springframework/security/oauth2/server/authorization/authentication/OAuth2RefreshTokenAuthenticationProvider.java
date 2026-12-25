@@ -183,11 +183,13 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 			this.logger.trace("Validated token request parameters");
 		}
 
-		// The refresh token MUST NOT be processed more than once at any time, including
-		// when it is used concurrently.
+		boolean reuseRefreshTokens = registeredClient.getTokenSettings().isReuseRefreshTokens();
+		// When refresh token rotation is enabled, the refresh token MUST NOT be
+		// processed more than once at any time, including when it is used concurrently.
 		// Atomically claim the refresh token to prevent concurrent requests from also
-		// claiming the refresh token and be issued tokens.
-		if (!this.tokenSingleUseRegistry.claim(refreshToken.getToken(), null)) {
+		// claiming the refresh token and be issued tokens. Reusable refresh tokens
+		// may be processed concurrently, so they are not claimed.
+		if (!reuseRefreshTokens && !this.tokenSingleUseRegistry.claim(refreshToken.getToken(), null)) {
 			this.tokenSingleUseRegistry.replayed(refreshToken.getToken(), null);
 			throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
 		}
@@ -198,7 +200,7 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		// retrieved but before the refresh token was claimed. Re-retrieve the
 		// authorization now that the claim is held, so that the refresh token is
 		// validated against its latest state.
-		if (!registeredClient.getTokenSettings().isReuseRefreshTokens()) {
+		if (!reuseRefreshTokens) {
 			OAuth2Authorization latestAuthorization = this.authorizationService
 				.findByToken(refreshTokenAuthentication.getRefreshToken(), OAuth2TokenType.REFRESH_TOKEN);
 			if (latestAuthorization == null || latestAuthorization.getRefreshToken() == null
@@ -241,14 +243,16 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		catch (Exception ex) {
 			// The refresh token was not processed, release the claim so it can be used
 			// again
-			this.tokenSingleUseRegistry.release(refreshToken.getToken());
+			if (!reuseRefreshTokens) {
+				this.tokenSingleUseRegistry.release(refreshToken.getToken());
+			}
 			throw ex;
 		}
 
 		Assert.notNull(authorization.getRefreshToken(), "refreshToken cannot be null");
 		OAuth2RefreshToken currentRefreshToken = authorization.getRefreshToken().getToken();
 
-		if (this.tokenSingleUseRegistry.isReplayed(refreshToken.getToken())) {
+		if (!reuseRefreshTokens && this.tokenSingleUseRegistry.isReplayed(refreshToken.getToken())) {
 			// The refresh token was used concurrently. Revoke the tokens that were just
 			// issued.
 			authorization = OAuth2Authorization.from(authorization).invalidate(currentRefreshToken).build();
@@ -262,7 +266,9 @@ public final class OAuth2RefreshTokenAuthenticationProvider implements Authentic
 		}
 
 		// Release the claim so it can be used again
-		this.tokenSingleUseRegistry.release(refreshToken.getToken());
+		if (!reuseRefreshTokens) {
+			this.tokenSingleUseRegistry.release(refreshToken.getToken());
+		}
 
 		Assert.notNull(authorization.getAccessToken(), "accessToken cannot be null");
 		OAuth2AccessToken accessToken = authorization.getAccessToken().getToken();
