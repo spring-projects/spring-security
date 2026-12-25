@@ -11,7 +11,7 @@ run-name: Merge Dependabot PR ${{ github.ref_name }}
 jobs:
   merge-dependabot-pr:
     permissions: write-all
-    uses: spring-io/spring-github-workflows/.github/workflows/spring-merge-dependabot-pr.yml@0d3f15bb384839966a1ff5c4383731a2b747f24b # v7
+    uses: spring-io/spring-github-workflows/.github/workflows/spring-merge-dependabot-pr.yml@d917e6ba6ef940d760ccf265566e79b3fe4d6ae6 # v8
     with:
       autoMerge: true
       mergeArguments: --auto --rebase
