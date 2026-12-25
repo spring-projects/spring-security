@@ -48,7 +48,7 @@ jobs:
   post-publish:
     name: Post publish
     if: ${{ endsWith(github.repository, '-commercial') }}
-    uses: spring-io/spring-security-actions/.github/workflows/post-publish.yml@5859e53e0b64c4fad9c957dc2f112378055c0cca # 0.0.43
+    uses: spring-io/spring-security-actions/.github/workflows/post-publish.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
       version: ${{ github.event.client_payload.version || inputs.version }}
       train: ${{ inputs.train }}
