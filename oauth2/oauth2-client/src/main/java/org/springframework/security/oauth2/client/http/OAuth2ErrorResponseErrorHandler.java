@@ -32,7 +32,9 @@ import org.springframework.web.client.ResponseErrorHandler;
  * @since 5.1
  * @see ResponseErrorHandler
  * @see OAuth2Error
+ * @deprecated since 7.1 in favor of {@link OAuth2ErrorHandler}
  */
+@Deprecated(since = "7.1", forRemoval = true)
 public class OAuth2ErrorResponseErrorHandler implements ResponseErrorHandler {
 
 	private HttpMessageConverter<OAuth2Error> oauth2ErrorConverter = new OAuth2ErrorHttpMessageConverter();
