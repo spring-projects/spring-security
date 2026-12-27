@@ -238,12 +238,11 @@ Java::
 [source,java,role="primary",subs="+attributes"]
 ----
 RestClient restClient = RestClient.builder()
-	.messageConverters(messageConverters -> {
-		messageConverters.clear();
-		messageConverters.add(new FormHttpMessageConverter());
-		messageConverters.add(new OAuth2AccessTokenResponseHttpMessageConverter());
+	.configureMessageConverters((messageConverters) -> {
+		messageConverters.addCustomConverter(new FormHttpMessageConverter());
+		messageConverters.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
 	})
-	.defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
+	.defaultStatusHandler((httpStatusCode) -> HttpStatus.BAD_REQUEST == httpStatusCode, new OAuth2ErrorHandler())
 	.build();
 
 {class-name} accessTokenResponseClient =
@@ -256,12 +255,11 @@ Kotlin::
 [source,kotlin,role="secondary",subs="+attributes"]
 ----
 val restClient = RestClient.builder()
-	.messageConverters { messageConverters ->
-		messageConverters.clear()
-		messageConverters.add(FormHttpMessageConverter())
-		messageConverters.add(OAuth2AccessTokenResponseHttpMessageConverter())
+	.configureMessageConverters { messageConverters ->
+		messageConverters.addCustomConverter(FormHttpMessageConverter())
+		messageConverters.addCustomConverter(OAuth2AccessTokenResponseHttpMessageConverter())
 	}
-	.defaultStatusHandler(OAuth2ErrorResponseErrorHandler())
+	.defaultStatusHandler( { statusCode -> statusCode.is4xxClientError }, OAuth2ErrorHandler())
 	.build()
 
 val accessTokenResponseClient = {class-name}()
@@ -273,7 +271,7 @@ accessTokenResponseClient.setRestClient(restClient)
 You can customize the conversion of Token Response parameters to an `OAuth2AccessTokenResponse` by calling `setAccessTokenResponseConverter()`.
 The default implementation is `DefaultMapOAuth2AccessTokenResponseConverter`.
 
-`OAuth2ErrorResponseErrorHandler` is a `ResponseErrorHandler` that can handle an OAuth 2.0 Error, such as `400 Bad Request`.
+`OAuth2ErrorHandler` is a {spring-framework-api-url}/org/springframework/web/client/RestClient.ResponseSpec.ErrorHandler.html[ErrorHandler] that can handle an OAuth 2.0 Error, such as `400 Bad Request`.
 It uses an `OAuth2ErrorHttpMessageConverter` for converting the OAuth 2.0 Error parameters to an `OAuth2Error`.
 You can customize the conversion of Token Response parameters to an `OAuth2Error` by calling `setErrorConverter()`.
 
@@ -330,15 +328,13 @@ Java::
 +
 [source,java,role="primary"]
 ----
-OAuth2ErrorHttpMessageConverter errorConverter =
-	new OAuth2ErrorHttpMessageConverter();
+OAuth2ErrorHttpMessageConverter errorConverter = new OAuth2ErrorHttpMessageConverter();
 errorConverter.setErrorConverter(parameters -> {
 	// ...
 	return new OAuth2Error("custom-error", "custom description", "custom-uri");
 });
 
-OAuth2ErrorResponseErrorHandler errorHandler =
-	new OAuth2ErrorResponseErrorHandler();
+OAuth2ErrorHandler errorHandler = new OAuth2ErrorHandler();
 errorHandler.setErrorConverter(errorConverter);
 ----
 
@@ -349,10 +345,10 @@ Kotlin::
 val errorConverter = OAuth2ErrorHttpMessageConverter()
 errorConverter.setErrorConverter { parameters ->
 	// ...
-	return OAuth2Error("custom-error", "custom description", "custom-uri")
+	OAuth2Error("custom-error", "custom description", "custom-uri")
 }
 
-val errorHandler = OAuth2ErrorResponseErrorHandler()
+val errorHandler = OAuth2ErrorHandler()
 errorHandler.setErrorConverter(errorConverter)
 ----
 ======

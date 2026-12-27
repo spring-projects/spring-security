@@ -9,8 +9,9 @@ import java.util.function.Consumer;
 
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.FormHttpMessageConverter;
-import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
+import org.springframework.security.oauth2.client.http.OAuth2ErrorHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthorizationException;
@@ -56,7 +57,7 @@ public abstract class AbstractRestClientOAuth2AccessTokenResponseClient<T extend
 				messageConverters.addCustomConverter(new FormHttpMessageConverter());
 				messageConverters.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
 			})
-			.defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
+			.defaultStatusHandler((httpStatusCode) -> HttpStatus.BAD_REQUEST == httpStatusCode, new OAuth2ErrorHandler())
 			.build();
 	// @formatter:on
 
