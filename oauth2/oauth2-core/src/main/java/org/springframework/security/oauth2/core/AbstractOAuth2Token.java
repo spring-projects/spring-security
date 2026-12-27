@@ -5,6 +5,7 @@
 
 package org.springframework.security.oauth2.core;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.Instant;
 
@@ -23,6 +24,7 @@ import org.springframework.util.Assert;
  */
 public abstract class AbstractOAuth2Token implements OAuth2Token, Serializable {
 
+	@Serial
 	private static final long serialVersionUID = 620L;
 
 	private final String tokenValue;

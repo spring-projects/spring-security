@@ -101,7 +101,7 @@ public class DefaultOAuth2UserService implements OAuth2UserService<OAuth2UserReq
 	 *
 	 * <pre>
 	 *     DefaultOAuth2UserService userService = new DefaultOAuth2UserService();
-	 *     userService.setAttributesConverter((userRequest) -> (attributes) ->
+	 *     userService.setAttributesConverter((userRequest) -> (attributes) -> {
 	 *         Map&lt;String, Object&gt; userObject = (Map&lt;String, Object&gt;) attributes.get("user");
 	 *         attributes.put("user-name", userObject.get("user-name"));
 	 *         return attributes;

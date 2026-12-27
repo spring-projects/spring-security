@@ -59,14 +59,14 @@ public class OAuth2AccessToken extends AbstractOAuth2Token {
 	 * @param issuedAt the time at which the token was issued, may be {@code null}
 	 * @param expiresAt the expiration time on or after which the token MUST NOT be
 	 * accepted, may be {@code null}
-	 * @param scopes the scope(s) associated to the token
+	 * @param scopes the scope(s) associated to the token, may be {@code null}
 	 */
 	public OAuth2AccessToken(TokenType tokenType, String tokenValue, @Nullable Instant issuedAt,
-			@Nullable Instant expiresAt, Set<String> scopes) {
+			@Nullable Instant expiresAt, @Nullable Set<String> scopes) {
 		super(tokenValue, issuedAt, expiresAt);
 		Assert.notNull(tokenType, "tokenType cannot be null");
 		this.tokenType = tokenType;
-		this.scopes = Collections.unmodifiableSet((scopes != null) ? scopes : Collections.emptySet());
+		this.scopes = (scopes != null) ? Collections.unmodifiableSet(scopes) : Collections.emptySet();
 	}
 
 	/**
@@ -94,6 +94,7 @@ public class OAuth2AccessToken extends AbstractOAuth2Token {
 	 */
 	public static final class TokenType implements Serializable {
 
+		@Serial
 		private static final long serialVersionUID = 620L;
 
 		public static final TokenType BEARER = new TokenType("Bearer");

@@ -192,7 +192,7 @@ public class RegisteredClient implements Serializable {
 	}
 
 	@Override
-	public boolean equals(Object obj) {
+	public boolean equals(@Nullable Object obj) {
 		if (this == obj) {
 			return true;
 		}
@@ -586,7 +586,7 @@ public class RegisteredClient implements Serializable {
 			}
 		}
 
-		private static boolean validateScope(String scope) {
+		private static boolean validateScope(@Nullable String scope) {
 			return scope == null || scope.chars()
 				.allMatch((c) -> withinTheRangeOf(c, 0x21, 0x21) || withinTheRangeOf(c, 0x23, 0x5B)
 						|| withinTheRangeOf(c, 0x5D, 0x7E));
