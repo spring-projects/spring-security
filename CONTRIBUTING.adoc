@@ -101,11 +101,11 @@ Note that the team may close your pull request if it's not a fit for the project
 3. [[choose-a-branch]] Always check out the branch indicated in the milestone and submit pull requests against it (for example, for milestone `5.8.3` use the `5.8.x` branch).
 If there is no milestone, choose `main`.
 Once merged, the fix will be forwarded-ported to applicable branches including `main`.
-4. [[create-a-local-branch]] Create a local branch
+4. [[create-a-local-branch]] Create a local branch.
 If this is for an issue, consider a branch name with the issue number, like `gh-22276`.
 5. [[write-tests]] Add documentation and JUnit Tests for your changes.
 6. [[update-copyright]] In all files you edited, if the copyright header is of the form 2002-20xx, update the final copyright year to the current year.
-7. [[add-since]] If on `main`, add `@since` JavaDoc attributes to new public APIs that your PR adds
+7. [[add-since]] If on `main`, add `@since` JavaDoc attributes to new public APIs that your PR adds.
 8. [[change-rnc]] If you are updating the XSD, please instead update the RNC file and then run `./gradlew :spring-security-config:rncToXsd`.
 9. [[format-code]] For each commit, build the code using `./gradlew format && ./gradlew check`.
 This command ensures the code meets most of <<code-style,the style guide>>; a notable exception is import order.
