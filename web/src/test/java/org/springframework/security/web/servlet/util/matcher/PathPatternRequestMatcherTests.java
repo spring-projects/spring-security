@@ -117,6 +117,7 @@ public class PathPatternRequestMatcherTests {
 				get("/servlet/path/endpoint").servletPath("/servlet/path").contextPath("/app").buildRequest(null)));
 	}
 
+
 	@Test
 	void servletPathWhenEndsWithSlashOrStarThenIllegalArgument() {
 		assertThatExceptionOfType(IllegalArgumentException.class)
@@ -193,6 +194,23 @@ public class PathPatternRequestMatcherTests {
 			registration.addMapping(s + "/*");
 		}
 		return servletContext;
+	}
+
+	@Test
+	void matcherWhenParsedRequestPathRemovedAfterReadThenMatches() {
+		RequestMatcher matcher = pathPattern("/uri");
+		MockHttpServletRequest request = new MockHttpServletRequest("GET", "/uri") {
+			@Override
+			public Object getAttribute(String name) {
+				Object value = super.getAttribute(name);
+				if (ServletRequestPathUtils.PATH_ATTRIBUTE.equals(name) && value != null) {
+					super.removeAttribute(name);
+				}
+				return value;
+			}
+		};
+		ServletRequestPathUtils.parseAndCache(request);
+		assertThat(matcher.matches(request)).isTrue();
 	}
 
 }
