@@ -2,9 +2,8 @@
  * Copyright and licensing information for this source code can be found in
  * the NOTICE and LICENSE files distributed with this project.
  */
-
 /**
- * Core SAML2 types and utilities.
+ * Core Spring Security SAML 2.0 abstractions.
  */
 @NullMarked
 package org.springframework.security.saml2.core;

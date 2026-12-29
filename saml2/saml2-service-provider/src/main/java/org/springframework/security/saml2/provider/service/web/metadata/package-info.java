@@ -2,11 +2,10 @@
  * Copyright and licensing information for this source code can be found in
  * the NOTICE and LICENSE files distributed with this project.
  */
-
 /**
- * Web metadata endpoint support for SAML2 relying party.
+ * Core Spring Security SAML 2.0 abstractions.
  */
 @NullMarked
-package org.springframework.security.saml2.provider.service.web.metadata;
+package org.springframework.security.saml.web.metadata;
 
 import org.jspecify.annotations.NullMarked;
