@@ -603,6 +603,7 @@ public class StrictServerWebExchangeFirewall implements ServerWebExchangeFirewal
 		result.add(HttpMethod.PATCH);
 		result.add(HttpMethod.POST);
 		result.add(HttpMethod.PUT);
+		result.add(HttpMethod.QUERY);
 		return result;
 	}
 
