@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 import org.aopalliance.intercept.MethodInvocation;
 import org.junit.jupiter.api.Test;
 
+import org.springframework.beans.factory.NoSuchBeanDefinitionException;
 import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.annotation.AnnotationConfigurationException;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
@@ -166,6 +167,27 @@ public class PostAuthorizeAuthorizationManagerTests {
 			.isThrownBy(() -> handleDeniedInvocationResult("methodOne", manager));
 	}
 
+	@Test
+	public void checkWhenHandlerDeniedApplicationContextHandlerSpecifiedThenLooksForBean() throws Exception {
+		GenericApplicationContext context = new GenericApplicationContext();
+		context.registerBean("deniedHandler", NoDefaultConstructorHandler.class,
+				() -> new NoDefaultConstructorHandler(new Object()));
+		context.refresh();
+		PostAuthorizeAuthorizationManager manager = new PostAuthorizeAuthorizationManager();
+		manager.setApplicationContext(context);
+		assertThat(handleDeniedInvocationResult("methodThree", manager)).isNull();
+	}
+
+	@Test
+	public void checkWhenHandlerDeniedApplicationContextHandlerSpecifiedThenLooksForBeanNotFound() {
+		GenericApplicationContext context = new GenericApplicationContext();
+		context.refresh();
+		PostAuthorizeAuthorizationManager manager = new PostAuthorizeAuthorizationManager();
+		manager.setApplicationContext(context);
+		assertThatExceptionOfType(NoSuchBeanDefinitionException.class)
+			.isThrownBy(() -> handleDeniedInvocationResult("methodThree", manager));
+	}
+
 	private Object handleDeniedInvocationResult(String methodName, PostAuthorizeAuthorizationManager manager)
 			throws Exception {
 		MethodInvocation invocation = new MockMethodInvocation(new UsingHandleDeniedAuthorization(),
@@ -263,6 +285,12 @@ public class PostAuthorizeAuthorizationManagerTests {
 		@HandleAuthorizationDenied(handlerClass = NoDefaultConstructorHandler.class)
 		@PostAuthorize("denyAll()")
 		public String methodTwo() {
+			return "ok";
+		}
+
+		@HandleAuthorizationDenied(handler = "deniedHandler")
+		@PostAuthorize("denyAll()")
+		public String methodThree() {
 			return "ok";
 		}
 
