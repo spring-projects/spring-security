@@ -131,7 +131,7 @@ class StrictServerWebExchangeFirewallTests {
 
 	@Test
 	void getFirewalledExchangeWhenAllowedThenNoException() {
-		List<String> allowedMethods = Arrays.asList("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT");
+		List<String> allowedMethods = Arrays.asList("DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "QUERY");
 		for (String allowedMethod : allowedMethods) {
 			this.request = MockServerHttpRequest.method(HttpMethod.valueOf(allowedMethod), "/");
 			getFirewalledExchange();
