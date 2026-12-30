@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
@@ -62,13 +51,15 @@ final class RsaKeyHelper {
 	private static final Pattern PEM_DATA = Pattern.compile(".*-----BEGIN (.*)-----(.*)-----END (.*)-----",
 			Pattern.DOTALL);
 
+	private static final int KEY_SIZE = 2048;
+
 	private static final byte[] PREFIX = new byte[] { 0, 0, 0, 7, 's', 's', 'h', '-', 'r', 's', 'a' };
 
 	private RsaKeyHelper() {
 	}
 
 	static KeyPair parseKeyPair(String pemData) {
-		Matcher m = PEM_DATA.matcher(pemData.replaceAll("\n *", "").trim());
+		Matcher m = PEM_DATA.matcher(pemData.replaceAll("\\R *", "").trim());
 
 		if (!m.matches()) {
 			try {
@@ -154,7 +145,7 @@ final class RsaKeyHelper {
 	static KeyPair generateKeyPair() {
 		try {
 			final KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA");
-			keyGen.initialize(1024);
+			keyGen.initialize(KEY_SIZE);
 			return keyGen.generateKeyPair();
 		}
 		catch (NoSuchAlgorithmException ex) {
@@ -219,8 +210,7 @@ final class RsaKeyHelper {
 		catch (IOException ex) {
 			throw new IllegalStateException("Cannot encode key", ex);
 		}
-		output.append(base64Encode(stream.toByteArray()));
-		output.append(" " + id);
+		output.append(base64Encode(stream.toByteArray())).append(" ").append(id);
 		return output.toString();
 	}
 

@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.annotation.web.configurers;
@@ -151,6 +140,17 @@ public class WebAuthnConfigurerTests {
 		assertThat(defaultResourcesFilters).map(DefaultResourcesFilter::toString)
 			.filteredOn((filterDescription) -> filterDescription.contains("default-ui.css"))
 			.hasSize(1);
+	}
+
+	@Test
+	public void webauthnWhenCsrfDisabledThenPagesRenderWithoutCsrfToken() throws Exception {
+		this.spring.register(CsrfDisabledWebauthnConfiguration.class).autowire();
+		this.mvc.perform(get("/login")).andExpect(status().isOk());
+		this.mvc
+			.perform(get("/webauthn/register")
+				.with(authentication(new TestingAuthenticationToken("user", "password", "ROLE_USER"))))
+			.andExpect(status().isOk())
+			.andExpect(content().string(containsString("setupRegistration({}")));
 	}
 
 	@Test
@@ -462,6 +462,30 @@ public class WebAuthnConfigurerTests {
 			// @formatter:off
 			http
 				.formLogin(Customizer.withDefaults())
+				.webAuthn((authn) -> authn
+					.rpId("example.com")
+				);
+			// @formatter:on
+			return http.build();
+		}
+
+	}
+
+	@Configuration
+	@EnableWebSecurity
+	static class CsrfDisabledWebauthnConfiguration {
+
+		@Bean
+		UserDetailsService userDetailsService() {
+			return new InMemoryUserDetailsManager();
+		}
+
+		@Bean
+		SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+			// @formatter:off
+			http
+				.formLogin(Customizer.withDefaults())
+				.csrf(AbstractHttpConfigurer::disable)
 				.webAuthn((authn) -> authn
 					.rpId("example.com")
 				);

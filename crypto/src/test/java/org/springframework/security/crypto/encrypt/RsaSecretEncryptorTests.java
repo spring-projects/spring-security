@@ -1,23 +1,14 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
 
+import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,11 +16,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.assertions.CryptoAssertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 /**
  * @author Dave Syer
  *
  */
+@SuppressWarnings("deprecation")
 public class RsaSecretEncryptorTests {
 
 	private RsaSecretEncryptor encryptor = new RsaSecretEncryptor();
@@ -108,7 +101,7 @@ public class RsaSecretEncryptorTests {
 	@Test
 	public void publicKeyCannotDecrypt() {
 		RsaSecretEncryptor encryptor = new RsaSecretEncryptor(this.encryptor.getPublicKey());
-		assertThat(encryptor.canDecrypt()).as("Encryptor schould not be able to decrypt").isFalse();
+		assertThat(encryptor.canDecrypt()).as("Encryptor should not be able to decrypt").isFalse();
 		CryptoAssertions.assertThat(() -> encryptor.decrypt(encryptor.encrypt("encryptor")))
 			.doesNotDecryptTo("encryptor");
 	}
@@ -121,5 +114,78 @@ public class RsaSecretEncryptorTests {
 	private static final String SHORT_STRING = "Bacon ipsum dolor sit amet tail pork loin pork chop filet mignon flank fatback tenderloin boudin shankle corned beef t-bone short ribs. Meatball capicola ball tip short loin beef ribs shoulder, kielbasa pork chop meatloaf biltong porchetta bresaola t-bone spare ribs. Andouille t-bone sausage ground round frankfurter venison. Ground round meatball chicken ribeye doner tongue porchetta.";
 
 	private static String LONG_STRING;
+
+	@Test
+	public void roundTripEveryAlgorithmAndAesMode() {
+		for (RsaAlgorithm algorithm : RsaAlgorithm.values()) {
+			for (boolean gcm : new boolean[] { false, true }) {
+				RsaSecretEncryptor encryptor = new RsaSecretEncryptor(algorithm, gcm);
+				assertThat(encryptor.decrypt(encryptor.encrypt("encryptor"))).as(algorithm + " gcm=" + gcm)
+					.isEqualTo("encryptor");
+			}
+		}
+	}
+
+	@Test
+	public void defaultAlgorithmIsPkcs1V15() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaSecretEncryptor defaults = new RsaSecretEncryptor(keyPair);
+		RsaSecretEncryptor explicit = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		assertThat(explicit.decrypt(defaults.encrypt("encryptor"))).isEqualTo("encryptor");
+	}
+
+	@Test
+	public void differentAlgorithmsCannotDecryptEachOther() {
+		KeyPair keyPair = RsaKeyHelper.generateKeyPair();
+		RsaSecretEncryptor oaep = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA_OAEP_256);
+		RsaSecretEncryptor pkcs1 = new RsaSecretEncryptor(keyPair, RsaAlgorithm.RSA1_5);
+		String ciphertext = oaep.encrypt("encryptor");
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> pkcs1.decrypt(ciphertext));
+	}
+
+	@Test
+	public void decryptWhenMalformedThenIllegalStateException() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		int block = RsaRawEncryptor.getByteLength(RsaKeyHelper.parsePublicKey(this.encryptor.getPublicKey()));
+		byte[][] malformed = { new byte[0], new byte[1], Arrays.copyOf(valid, 2), Arrays.copyOf(valid, 2 + block - 1),
+				Arrays.copyOf(valid, 2 + block) };
+		for (byte[] input : malformed) {
+			assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(input))
+				.withMessage("Cannot decrypt")
+				.withNoCause();
+		}
+	}
+
+	@Test
+	public void decryptWhenPrefixDiffersThenPrefixIsIgnored() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		byte[] different = valid.clone();
+		different[0] = (byte) 0xFF;
+		different[1] = (byte) 0xFF;
+		assertThat(this.encryptor.decrypt(different)).isEqualTo("encryptor".getBytes());
+	}
+
+	@Test
+	public void decryptWhenMalformedThenSameFailureAsBadPadding() {
+		RsaSecretEncryptor other = new RsaSecretEncryptor();
+		byte[] foreign = other.encrypt("encryptor".getBytes());
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(foreign))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
+	}
+
+	@Test
+	public void decryptWhenAesPayloadCorruptThenSameFailureAsBadPadding() {
+		byte[] valid = this.encryptor.encrypt("encryptor".getBytes());
+		byte[] corrupt = valid.clone();
+		corrupt[corrupt.length - 1] ^= 0x01;
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(corrupt))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
+		byte[] truncated = Arrays.copyOf(valid, valid.length - 20);
+		assertThatExceptionOfType(IllegalStateException.class).isThrownBy(() -> this.encryptor.decrypt(truncated))
+			.withMessage("Cannot decrypt")
+			.withNoCause();
+	}
 
 }

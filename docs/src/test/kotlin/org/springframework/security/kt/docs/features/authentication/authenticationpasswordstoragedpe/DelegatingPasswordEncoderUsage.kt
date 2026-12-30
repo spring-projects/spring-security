@@ -1,3 +1,8 @@
+/*
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
+ */
+
 package org.springframework.security.kt.docs.features.authentication.authenticationpasswordstoragedpe
 
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder

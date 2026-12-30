@@ -1,30 +1,21 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
 
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.Charset;
 import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.interfaces.RSAKey;
 import java.security.interfaces.RSAPublicKey;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Objects;
 
 import javax.crypto.Cipher;
 
@@ -36,10 +27,35 @@ import org.springframework.security.crypto.keygen.KeyGenerators;
 /**
  * An encryptor that uses RSA public/private key pairs to encrypt and decrypt data.
  *
+ * <p>
+ * The constructors that do not accept a key generate a new 2048-bit RSA key pair for each
+ * instance. That key pair is ephemeral: it exists only in memory and is not persisted, so
+ * data encrypted by one instance cannot be decrypted after the application restarts or by
+ * another instance. To encrypt data that must outlive the process, supply a key pair.
+ *
+ * <p>
+ * Each message is encrypted with a random AES key, and that key is encrypted with the RSA
+ * key using the given {@link RsaAlgorithm}. When no algorithm is given, PKCS #1 v1.5
+ * padding ({@link RsaAlgorithm#RSA1_5}) is used for compatibility with existing
+ * ciphertext. For new data, pass {@link RsaAlgorithm#RSA_OAEP_256}.
+ *
+ * <p>
+ * The {@code gcm} flag selects the AES mode. When it is {@code false}, which is the
+ * default, AES-CBC without authentication is used, as in {@link Encryptors#standard}.
+ * When it is {@code true}, AES-GCM is used, as in {@link Encryptors#stronger}. For new
+ * data, pass {@code true}. Data encrypted in one mode cannot be decrypted in the other.
+ *
+ * <p>
+ * Do not expose decryption to untrusted callers, for example by decrypting submitted
+ * ciphertext and reporting whether it succeeded. That lets an attacker recover plaintext,
+ * which is especially practical with PKCS #1 v1.5 padding.
+ *
  * @author Dave Syer
  * @since 6.3
  */
 public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHolder {
+
+	private static final int PREFIX_LENGTH = 2;
 
 	private static final String DEFAULT_ENCODING = "UTF-8";
 
@@ -48,13 +64,16 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 
 	private final String salt;
 
-	private RsaAlgorithm algorithm = RsaAlgorithm.DEFAULT;
+	private RsaAlgorithm algorithm = RsaAlgorithm.RSA1_5;
 
 	private final Charset charset;
 
 	private final PublicKey publicKey;
 
 	private final @Nullable PrivateKey privateKey;
+
+	// the length of one RSA block, which is the same for the public and private key
+	private final int blockLength;
 
 	private final Charset defaultCharset;
 
@@ -125,7 +144,7 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 	}
 
 	public RsaSecretEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey) {
-		this(encoding, publicKey, privateKey, RsaAlgorithm.DEFAULT);
+		this(encoding, publicKey, privateKey, RsaAlgorithm.RSA1_5);
 	}
 
 	public RsaSecretEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey,
@@ -140,8 +159,18 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		this.privateKey = privateKey;
 		this.defaultCharset = Charset.forName(DEFAULT_ENCODING);
 		this.algorithm = algorithm;
+		if (!(publicKey instanceof RSAKey rsaKey)) {
+			throw new IllegalArgumentException("publicKey must be an RSAKey, but was " + publicKey.getAlgorithm());
+		}
+		algorithm.validate(rsaKey);
+		this.blockLength = getByteLength(rsaKey);
 		this.salt = isHex(salt) ? salt : new String(Hex.encode(salt.getBytes(this.defaultCharset)));
 		this.gcm = gcm;
+	}
+
+	private int getByteLength(RSAKey rsa) {
+		int n = rsa.getModulus().bitLength();
+		return (n + 7) >> 3;
 	}
 
 	@Override
@@ -173,7 +202,8 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		if (!canDecrypt()) {
 			throw new IllegalStateException("Encryptor is not configured for decryption");
 		}
-		return decrypt(encryptedByteArray, this.privateKey, this.algorithm, this.salt, this.gcm);
+		PrivateKey privateKey = Objects.requireNonNull(this.privateKey);
+		return decrypt(encryptedByteArray, privateKey, this.blockLength, this.algorithm, this.salt, this.gcm);
 	}
 
 	private static byte[] encrypt(byte[] text, PublicKey key, RsaAlgorithm alg, String salt, boolean gcm) {
@@ -181,8 +211,8 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		BytesEncryptor aes = gcm ? Encryptors.stronger(new String(Hex.encode(random)), salt)
 				: Encryptors.standard(new String(Hex.encode(random)), salt);
 		try {
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
-			cipher.init(Cipher.ENCRYPT_MODE, key);
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
+			cipher.init(Cipher.ENCRYPT_MODE, key, alg.getParameters());
 			byte[] secret = cipher.doFinal(random);
 			ByteArrayOutputStream result = new ByteArrayOutputStream(text.length + 20);
 			writeInt(result, secret.length);
@@ -205,33 +235,34 @@ public class RsaSecretEncryptor implements BytesEncryptor, TextEncryptor, RsaKey
 		result.write(data);
 	}
 
-	private static int readInt(ByteArrayInputStream result) throws IOException {
-		byte[] b = new byte[2];
-		result.read(b);
-		return ((b[0] & 0xFF) << 8) | (b[1] & 0xFF);
+	/**
+	 * The same exception for every failure to decrypt, with no cause and no detail that
+	 * tells one case from another.
+	 */
+	private static IllegalStateException malformed() {
+		return new IllegalStateException("Cannot decrypt");
 	}
 
-	private static byte[] decrypt(byte[] text, @Nullable PrivateKey key, RsaAlgorithm alg, String salt, boolean gcm) {
-		ByteArrayInputStream input = new ByteArrayInputStream(text);
-		ByteArrayOutputStream output = new ByteArrayOutputStream(text.length);
-		try {
-			int length = readInt(input);
-			byte[] random = new byte[length];
-			input.read(random);
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
-			cipher.init(Cipher.DECRYPT_MODE, key);
-			String secret = new String(Hex.encode(cipher.doFinal(random)));
-			byte[] buffer = new byte[text.length - random.length - 2];
-			input.read(buffer);
-			BytesEncryptor aes = gcm ? Encryptors.stronger(secret, salt) : Encryptors.standard(secret, salt);
-			output.write(aes.decrypt(buffer));
-			return output.toByteArray();
+	private static byte[] decrypt(byte[] text, PrivateKey key, int blockLength, RsaAlgorithm alg, String salt,
+			boolean gcm) {
+		// The two-byte length prefix is redundant, since the RSA block always has the
+		// length of the modulus. It is written for compatibility with earlier releases
+		// and is skipped here instead of trusted.
+		int end = PREFIX_LENGTH + blockLength;
+		if (text.length < end) {
+			throw malformed();
 		}
-		catch (RuntimeException ex) {
-			throw ex;
+		try {
+			byte[] random = Arrays.copyOfRange(text, PREFIX_LENGTH, end);
+			byte[] buffer = Arrays.copyOfRange(text, end, text.length);
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
+			cipher.init(Cipher.DECRYPT_MODE, key, alg.getParameters());
+			String secret = new String(Hex.encode(cipher.doFinal(random)));
+			BytesEncryptor aes = gcm ? Encryptors.stronger(secret, salt) : Encryptors.standard(secret, salt);
+			return aes.decrypt(buffer);
 		}
 		catch (Exception ex) {
-			throw new IllegalStateException("Cannot decrypt", ex);
+			throw malformed();
 		}
 	}
 

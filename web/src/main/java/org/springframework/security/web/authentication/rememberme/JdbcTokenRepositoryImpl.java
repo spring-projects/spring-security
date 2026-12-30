@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.authentication.rememberme;
@@ -97,15 +86,15 @@ public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements Persisten
 			return getTemplate().queryForObject(this.tokensBySeriesSql, this::createRememberMeToken, seriesId);
 		}
 		catch (EmptyResultDataAccessException ex) {
-			this.logger.debug(LogMessage.format("Querying token for series '%s' returned no results.", seriesId), ex);
+			this.logger.debug(LogMessage.format("Failed to find token for series '%s'", seriesId), ex);
 		}
 		catch (IncorrectResultSizeDataAccessException ex) {
-			this.logger.error(LogMessage.format(
-					"Querying token for series '%s' returned more than one value. Series" + " should be unique",
+			this.logger.debug(LogMessage.format(
+					"Failed to load token for series '%s' since more than one was found; series should be unique",
 					seriesId));
 		}
 		catch (DataAccessException ex) {
-			this.logger.error("Failed to load token for series " + seriesId, ex);
+			this.logger.debug(LogMessage.format("Failed to load token for series '%s'", seriesId), ex);
 		}
 		return null;
 	}
@@ -129,7 +118,7 @@ public class JdbcTokenRepositoryImpl extends JdbcDaoSupport implements Persisten
 	}
 
 	private JdbcTemplate getTemplate() {
-		@Nullable JdbcTemplate result = super.getJdbcTemplate();
+		JdbcTemplate result = super.getJdbcTemplate();
 		if (result == null) {
 			throw new IllegalStateException("JdbcTemplate was removed");
 		}

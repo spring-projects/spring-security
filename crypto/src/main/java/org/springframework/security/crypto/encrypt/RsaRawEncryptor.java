@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
@@ -33,6 +22,24 @@ import org.jspecify.annotations.Nullable;
 /**
  * An encryptor that uses RSA keys directly, without wrapping via a keystore.
  *
+ * <p>
+ * The constructors that do not accept a key generate a new 2048-bit RSA key pair for each
+ * instance. That key pair is ephemeral: it exists only in memory and is not persisted, so
+ * data encrypted by one instance cannot be decrypted after the application restarts or by
+ * another instance. To encrypt data that must outlive the process, supply a key pair.
+ *
+ * <p>
+ * Data is encrypted directly with RSA, in blocks, using the given {@link RsaAlgorithm}.
+ * When no algorithm is given, PKCS #1 v1.5 padding ({@link RsaAlgorithm#RSA1_5}) is used
+ * for compatibility with existing ciphertext. For new data, pass
+ * {@link RsaAlgorithm#RSA_OAEP_256}. The blocks are not authenticated, so they can be
+ * reordered or removed without detection.
+ *
+ * <p>
+ * Do not expose decryption to untrusted callers, for example by decrypting submitted
+ * ciphertext and reporting whether it succeeded. That lets an attacker recover plaintext,
+ * which is especially practical with PKCS #1 v1.5 padding.
+ *
  * @author Dave Syer
  * @since 6.3
  */
@@ -40,11 +47,13 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 
 	private static final String DEFAULT_ENCODING = "UTF-8";
 
-	private RsaAlgorithm algorithm = RsaAlgorithm.DEFAULT;
+	private RsaAlgorithm algorithm = RsaAlgorithm.RSA1_5;
 
 	private Charset charset;
 
 	private RSAPublicKey publicKey;
+
+	private final int maxLength;
 
 	private @Nullable RSAPrivateKey privateKey;
 
@@ -75,7 +84,7 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 	}
 
 	public RsaRawEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey) {
-		this(encoding, publicKey, privateKey, RsaAlgorithm.DEFAULT);
+		this(encoding, publicKey, privateKey, RsaAlgorithm.RSA1_5);
 	}
 
 	public RsaRawEncryptor(String encoding, PublicKey publicKey, @Nullable PrivateKey privateKey,
@@ -85,6 +94,8 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 		this.privateKey = (RSAPrivateKey) privateKey;
 		this.defaultCharset = Charset.forName(DEFAULT_ENCODING);
 		this.algorithm = algorithm;
+		algorithm.validate(this.publicKey);
+		this.maxLength = algorithm.getMaxLength(this.publicKey);
 	}
 
 	@Override
@@ -108,7 +119,7 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 
 	@Override
 	public byte[] encrypt(byte[] byteArray) {
-		return encrypt(byteArray, this.publicKey, this.algorithm);
+		return encrypt(byteArray, this.publicKey, this.algorithm, this.maxLength);
 	}
 
 	@Override
@@ -116,17 +127,17 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 		return decrypt(encryptedByteArray, this.privateKey, this.algorithm);
 	}
 
-	private static byte[] encrypt(byte[] text, PublicKey key, RsaAlgorithm alg) {
+	private static byte[] encrypt(byte[] text, PublicKey key, RsaAlgorithm alg, int maxLength) {
 		ByteArrayOutputStream output = new ByteArrayOutputStream(text.length);
 		try {
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
-			int limit = Math.min(text.length, alg.getMaxLength());
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
+			int limit = Math.min(text.length, maxLength);
 			int pos = 0;
 			while (pos < text.length) {
-				cipher.init(Cipher.ENCRYPT_MODE, key);
+				cipher.init(Cipher.ENCRYPT_MODE, key, alg.getParameters());
 				cipher.update(text, pos, limit);
 				pos += limit;
-				limit = Math.min(text.length - pos, alg.getMaxLength());
+				limit = Math.min(text.length - pos, maxLength);
 				byte[] buffer = cipher.doFinal();
 				output.write(buffer, 0, buffer.length);
 			}
@@ -143,12 +154,12 @@ public class RsaRawEncryptor implements BytesEncryptor, TextEncryptor, RsaKeyHol
 	private static byte[] decrypt(byte[] text, @Nullable RSAPrivateKey key, RsaAlgorithm alg) {
 		ByteArrayOutputStream output = new ByteArrayOutputStream(text.length);
 		try {
-			final Cipher cipher = Cipher.getInstance(alg.getJceName());
+			Cipher cipher = Cipher.getInstance(alg.getJceName());
 			int maxLength = getByteLength(key);
 			int pos = 0;
 			while (pos < text.length) {
 				int limit = Math.min(text.length - pos, maxLength);
-				cipher.init(Cipher.DECRYPT_MODE, key);
+				cipher.init(Cipher.DECRYPT_MODE, key, alg.getParameters());
 				cipher.update(text, pos, limit);
 				pos += limit;
 				byte[] buffer = cipher.doFinal();

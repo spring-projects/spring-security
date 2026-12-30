@@ -1,17 +1,6 @@
 /*
- * Copyright 2004, 2005, 2006 Acegi Technology Pty Limited
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.authentication.rememberme;
@@ -24,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -38,7 +28,6 @@ import org.springframework.util.StringUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
@@ -226,6 +215,44 @@ public class TokenBasedRememberMeServicesTests {
 	}
 
 	@Test
+	public void signatureMismatchMessageDoesNotIncludeSignatures() {
+		udsWillReturnUser();
+		String[] tokens = { "someone", String.valueOf(System.currentTimeMillis() + 1000000), "SHA256",
+				"0123456789abcdef0123456789abcdef" };
+		assertThatExceptionOfType(InvalidCookieException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(tokens, new MockHttpServletRequest(),
+					new MockHttpServletResponse()))
+			.withMessage("Cookie signature did not match (algorithm 'SHA256')");
+	}
+
+	@Test
+	public void unsupportedAlgorithmMessageDoesNotIncludeCookieValue() {
+		udsWillReturnUser();
+		String[] tokens = { "someone", String.valueOf(System.currentTimeMillis() + 1000000), "SECRET_ALGORITHM",
+				"sig" };
+		assertThatExceptionOfType(InvalidCookieException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(tokens, new MockHttpServletRequest(),
+					new MockHttpServletResponse()))
+			.withMessage("Cookie algorithm was not valid");
+	}
+
+	@Test
+	public void nonNumericExpiryMessageDoesNotIncludeCookieValue() {
+		assertThatExceptionOfType(InvalidCookieException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(new String[] { "someone", "NOT_A_NUMBER", "sig" },
+					new MockHttpServletRequest(), new MockHttpServletResponse()))
+			.withMessage("Cookie expiry time was not a number");
+	}
+
+	@Test
+	public void wrongNumberOfTokensMessageDoesNotIncludeTokens() {
+		assertThatExceptionOfType(InvalidCookieException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(new String[] { "secret", "values" },
+					new MockHttpServletRequest(), new MockHttpServletResponse()))
+			.withMessage("Cookie must contain three or four tokens, but contained 2");
+	}
+
+	@Test
 	public void autoLoginClearsCookieIfUserNotFound() {
 		udsWillThrowNotFound();
 		Cookie cookie = new Cookie(AbstractRememberMeServices.SPRING_SECURITY_REMEMBER_ME_COOKIE_KEY,
@@ -241,7 +268,7 @@ public class TokenBasedRememberMeServicesTests {
 	}
 
 	@Test
-	public void autoLoginClearsCookieIfUserServiceMisconfigured() {
+	public void autoLoginWhenUserServiceMisconfiguredThenThrowsWithoutCookieDetails() {
 		udsWillReturnNull();
 		Cookie cookie = new Cookie(AbstractRememberMeServices.SPRING_SECURITY_REMEMBER_ME_COOKIE_KEY,
 				generateCorrectCookieContentForTokenNoAlgorithmName(System.currentTimeMillis() + 1000000, "someone",
@@ -249,7 +276,19 @@ public class TokenBasedRememberMeServicesTests {
 		MockHttpServletRequest request = new MockHttpServletRequest();
 		request.setCookies(cookie);
 		MockHttpServletResponse response = new MockHttpServletResponse();
-		assertThatIllegalArgumentException().isThrownBy(() -> this.services.autoLogin(request, response));
+		assertThatExceptionOfType(InternalAuthenticationServiceException.class)
+			.isThrownBy(() -> this.services.autoLogin(request, response))
+			.withMessage("UserDetailsService is misconfigured");
+	}
+
+	@Test
+	public void userServiceReturningNullMessageDoesNotIncludeUsername() {
+		udsWillReturnNull();
+		assertThatExceptionOfType(InternalAuthenticationServiceException.class)
+			.isThrownBy(() -> this.services.processAutoLoginCookie(
+					new String[] { "someone", String.valueOf(System.currentTimeMillis() + 1000000), "SHA256", "sig" },
+					new MockHttpServletRequest(), new MockHttpServletResponse()))
+			.withMessage("UserDetailsService is misconfigured");
 	}
 
 	@Test

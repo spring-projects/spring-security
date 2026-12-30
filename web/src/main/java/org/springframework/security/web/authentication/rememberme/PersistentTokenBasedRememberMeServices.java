@@ -1,23 +1,11 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.web.authentication.rememberme;
 
 import java.security.SecureRandom;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 
@@ -96,8 +84,7 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 	protected UserDetails processAutoLoginCookie(String[] cookieTokens, HttpServletRequest request,
 			HttpServletResponse response) {
 		if (cookieTokens.length != 2) {
-			throw new InvalidCookieException("Cookie token did not contain " + 2 + " tokens, but contained '"
-					+ Arrays.asList(cookieTokens) + "'");
+			throw new InvalidCookieException("Cookie must contain two tokens, but contained " + cookieTokens.length);
 		}
 		String presentedSeries = cookieTokens[0];
 		String presentedToken = cookieTokens[1];
@@ -129,7 +116,8 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 			addCookie(newToken, request, response);
 		}
 		catch (Exception ex) {
-			this.logger.error("Failed to update token: ", ex);
+			this.logger.debug(LogMessage.format("Failed to update token for user '%s', series '%s'",
+					token.getUsername(), token.getSeries()), ex);
 			throw new RememberMeAuthenticationException("Autologin failed due to data access problem");
 		}
 		return getUserDetailsService().loadUserByUsername(token.getUsername());
@@ -144,7 +132,7 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 	protected void onLoginSuccess(HttpServletRequest request, HttpServletResponse response,
 			Authentication successfulAuthentication) {
 		String username = successfulAuthentication.getName();
-		this.logger.debug(LogMessage.format("Creating new persistent login for user %s", username));
+		this.logger.debug(LogMessage.format("Creating new persistent login for user '%s'", username));
 		PersistentRememberMeToken persistentToken = new PersistentRememberMeToken(username, generateSeriesData(),
 				generateTokenData(), new Date());
 		try {
@@ -152,7 +140,8 @@ public class PersistentTokenBasedRememberMeServices extends AbstractRememberMeSe
 			addCookie(persistentToken, request, response);
 		}
 		catch (Exception ex) {
-			this.logger.error("Failed to save persistent token ", ex);
+			this.logger.debug(LogMessage.format("Failed to save persistent token for user '%s', series '%s'", username,
+					persistentToken.getSeries()), ex);
 		}
 	}
 

@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.crypto.encrypt;
@@ -70,8 +59,8 @@ class AesGcmBytesEncryptorTests {
 			.ivGenerator(mockGenerator)
 			.build();
 		byte[] encrypted = encryptor.encrypt(this.secret.getBytes());
-		assertThat(Hex.encode(encrypted))
-			.isEqualTo("4b0febebd439db7ca77153cb254520c3e4d61ae38207b4e42b820d311dc3d4e0e2f37ed5ee");
+		assertThat(new String(Hex.encode(encrypted)))
+			.isEqualTo("4b0febebd439db7ca77153cb254520c332813cea271858a4fa3bb102d86b9c3317f1a94b8e");
 		assertThat(new String(encryptor.decrypt(encrypted))).isEqualTo(this.secret);
 	}
 

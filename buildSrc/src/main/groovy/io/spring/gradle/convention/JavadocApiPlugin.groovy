@@ -82,7 +82,7 @@ public class JavadocApiPlugin implements Plugin<Project> {
 			api.options.links(JavadocExternalLinks.externalLinks(springFrameworkVersion, springLdapVersion) as String[])
 		}
 
-		project.getPluginManager().apply("io.spring.convention.javadoc-options");
+		project.getPluginManager().apply(org.springframework.gradle.docs.SpringJavadocOptionsPlugin);
 	}
 
 	public void setExcludes(String... excludes) {

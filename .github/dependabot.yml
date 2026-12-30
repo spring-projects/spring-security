@@ -41,7 +41,9 @@ updates:
           - version-update:semver-minor
   - package-ecosystem: npm
     target-branch: 7.0.x
-    directory: /docs
+    directories:
+      - /docs
+      - /javascript
     schedule:
       interval: weekly
     labels:
@@ -73,6 +75,9 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
+      - dependency-name: org.apereo.cas.client:cas-client-core
+        update-types:
+          - version-update:semver-minor
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -92,7 +97,9 @@ updates:
           - version-update:semver-minor
   - package-ecosystem: npm
     target-branch: 7.1.x
-    directory: /docs
+    directories:
+      - /docs
+      - /javascript
     schedule:
       interval: weekly
     labels:
@@ -101,6 +108,62 @@ updates:
       - 'in: build'
   - package-ecosystem: github-actions
     target-branch: 7.1.x
+    directory: /
+    schedule:
+      interval: weekly
+    labels:
+      - 'type: task'
+      - 'type: dependency-upgrade'
+      - 'in: build'
+
+  # 7.2.x
+  - package-ecosystem: gradle
+    target-branch: 7.2.x
+    directory: /
+    schedule:
+      interval: daily
+      time: '03:00'
+      timezone: Etc/UTC
+    labels:
+      - 'type: dependency-upgrade'
+      - 'in: build'
+    registries:
+      - shibboleth
+    ignore:
+      - dependency-name: com.nimbusds:nimbus-jose-jwt
+      - dependency-name: org.apereo.cas.client:cas-client-core
+        update-types:
+          - version-update:semver-minor
+      - dependency-name: org.python:jython
+      - dependency-name: org.apache.directory.server:*
+      - dependency-name: org.apache.directory.shared:*
+      - dependency-name: org.junit:junit-bom
+        update-types:
+          - version-update:semver-major
+      - dependency-name: org.mockito:mockito-bom
+        update-types:
+          - version-update:semver-major
+      - dependency-name: com.gradle.enterprise
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+  - package-ecosystem: npm
+    target-branch: 7.2.x
+    directories:
+      - /docs
+      - /javascript
+    schedule:
+      interval: weekly
+    labels:
+      - 'type: task'
+      - 'type: dependency-upgrade'
+      - 'in: build'
+  - package-ecosystem: github-actions
+    target-branch: 7.2.x
     directory: /
     schedule:
       interval: weekly
@@ -124,6 +187,9 @@ updates:
       - shibboleth
     ignore:
       - dependency-name: com.nimbusds:nimbus-jose-jwt
+      - dependency-name: org.apereo.cas.client:cas-client-core
+        update-types:
+          - version-update:semver-minor
       - dependency-name: org.python:jython
       - dependency-name: org.apache.directory.server:*
       - dependency-name: org.apache.directory.shared:*
@@ -140,9 +206,12 @@ updates:
       - dependency-name: '*'
         update-types:
           - version-update:semver-major
+          - version-update:semver-minor
   - package-ecosystem: npm
     target-branch: main
-    directory: /docs
+    directories:
+      - /docs
+      - /javascript
     schedule:
       interval: weekly
     labels:

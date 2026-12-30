@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security;
@@ -191,6 +180,7 @@ import org.springframework.security.oauth2.server.authorization.authentication.O
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenExchangeCompositeAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenIntrospectionAuthenticationToken;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenRevocationAuthenticationToken;
+import org.springframework.security.oauth2.server.authorization.authentication.OAuth2TokenSingleUseRegistry;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.TestRegisteredClients;
 import org.springframework.security.oauth2.server.authorization.oidc.OidcClientRegistration;
@@ -313,6 +303,9 @@ final class SerializationSamples {
 			InstancioOfClassApi<?> instancio = Instancio.of(OneTimeTokenAuthenticationToken.class);
 			instancio.supply(Select.all(OneTimeTokenAuthenticationToken.class),
 					(r) -> applyDetails(new OneTimeTokenAuthenticationToken("token")));
+			// the principal is intentionally null; do not let Instancio populate it with
+			// a non-serializable Object
+			instancio.ignore(Select.field(OneTimeTokenAuthenticationToken.class, "principal"));
 			return instancio;
 		});
 
@@ -626,6 +619,8 @@ final class SerializationSamples {
 		});
 		generatorByClassName.put(OAuth2TokenIntrospection.class,
 				(r) -> OAuth2TokenIntrospection.builder().active(true).clientId("clientId").build());
+		generatorByClassName.put(OAuth2TokenSingleUseRegistry.CacheValue.class,
+				(r) -> new OAuth2TokenSingleUseRegistry.CacheValue(Instant.now().plusSeconds(300)));
 		generatorByClassName.put(OAuth2AccessTokenAuthenticationToken.class, (r) -> {
 			OAuth2AccessTokenAuthenticationToken authenticationToken = new OAuth2AccessTokenAuthenticationToken(
 					registeredClient, principal, authorization.getAccessToken().getToken());
@@ -924,6 +919,8 @@ final class SerializationSamples {
 				"credProps");
 		generatorByClassName.put(credPropsField.getType(),
 				(i) -> ImmutableAuthenticationExtensionsClientInput.credProps);
+		generatorByClassName.put(ImmutableAuthenticationExtensionsClientInput.class,
+				(i) -> ImmutableAuthenticationExtensionsClientInput.credProps);
 		generatorByClassName.put(Bytes.class, (b) -> id);
 		generatorByClassName.put(PublicKeyCredentialDescriptor.class, (d) -> descriptor);
 		// @formatter:off
@@ -1019,7 +1016,7 @@ final class SerializationSamples {
 		InstancioOfClassApi<?> instancio = Instancio.of(clazz);
 		ResolvableType[] generics = ResolvableType.forClass(clazz).getGenerics();
 		for (ResolvableType type : generics) {
-			instancio.withTypeParameters(type.resolve());
+			instancio.withTypeParameters(type.resolve(Object.class));
 		}
 		if (generatorByClassName.containsKey(clazz)) {
 			instancio.supply(Select.all(clazz), generatorByClassName.get(clazz));

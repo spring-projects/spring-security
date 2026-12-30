@@ -2,55 +2,72 @@ name: CI
 
 on:
   push:
-    branches-ignore:
-      - "dependabot/**"
+    branches:
+      - "main"
+      - "*.x"
+      - "embargoed/**"
   schedule:
-    - cron: '0 10 * * *' # Once per day at 10am UTC
+    - cron: '17 10 * * *' # Once per day at 10:17am UTC
   workflow_dispatch: # Manual trigger
-
-env:
-  DEVELOCITY_ACCESS_KEY: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
 
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  setup:
+    name: Compute Inputs
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.environment.outputs.version }}
+      snapshot: ${{ steps.environment.outputs.snapshot }}
+      release-channel: ${{ steps.environment.outputs.release-channel }}
+      dependencies-username: ${{ steps.environment.outputs.dependencies-username }}
+      dependencies-password: ${{ steps.environment.outputs.dependencies-password }}
+      publishing-username: ${{ steps.environment.outputs.publishing-username }}
+      publishing-password: ${{ steps.environment.outputs.publishing-password }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: environment
+        name: Compute Build Environment
+        uses: spring-io/spring-security-actions/compute-build-environment@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
   build:
     name: Build
-    uses: spring-io/spring-security-release-tools/.github/workflows/build.yml@33d8b6e0a246353d4b659d7676173436a302ab2b # v1.0.18
-    strategy:
-      matrix:
-        os: [ ubuntu-latest, windows-latest ]
-        jdk: [ 25 ]
+    needs: setup
+    if: needs.setup.outputs.snapshot == 'true'
+    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
-      runs-on: ${{ matrix.os }}
-      java-version: ${{ matrix.jdk }}
-      distribution: temurin
-    secrets: inherit
+      java-version: '17'
+      runner: ${{ vars.UBUNTU_RUNS_ON }}
+      release-channel: ${{ needs.setup.outputs.release-channel }}
+    secrets:
+      artifactory-username: ${{ secrets[needs.setup.outputs.dependencies-username] }}
+      artifactory-password: ${{ secrets[needs.setup.outputs.dependencies-password] }}
+      signing-key: ${{ secrets.GPG_PRIVATE_KEY }}
+      signing-password: ${{ secrets.GPG_PASSPHRASE }}
   deploy-artifacts:
     name: Deploy Artifacts
-    needs: [ build ]
-    uses: spring-io/spring-security-release-tools/.github/workflows/deploy-artifacts.yml@d1199a03aee6023578d50c34ec6f09e37889672c # v1.0.19
+    needs: [ setup, build ]
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-artifacts.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
-      should-deploy-artifacts: ${{ needs.build.outputs.should-deploy-artifacts }}
-      default-publish-milestones-central: true
-      java-version: 25
-    secrets: inherit
+      runner: ${{ vars.UBUNTU_RUNS_ON }}
+      version: ${{ needs.setup.outputs.version }}
+    secrets:
+      artifactory-username: ${{ secrets[needs.setup.outputs.publishing-username] }}
+      artifactory-password: ${{ secrets[needs.setup.outputs.publishing-password] }}
   deploy-schema:
     name: Deploy Schema
-    needs: [ build ]
-    uses: spring-io/spring-security-release-tools/.github/workflows/deploy-schema.yml@33d8b6e0a246353d4b659d7676173436a302ab2b # v1.0.18
+    needs: [ setup, deploy-artifacts ]
+    if: vars.DEPLOY_SCHEMA == 'true'
+    uses: spring-io/spring-security-actions/.github/workflows/ci-deploy-schema.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
     with:
-      should-deploy-schema: ${{ needs.build.outputs.should-deploy-artifacts }}
-      java-version: 25
-    secrets: inherit
-  send-notification:
-    name: Send Notification
-    needs: [ deploy-artifacts, deploy-schema ]
-    if: ${{ !success() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Send Notification
-        uses: spring-io/spring-security-release-tools/.github/actions/send-notification@d1199a03aee6023578d50c34ec6f09e37889672c # v1.0.19
-        with:
-          webhook-url: ${{ secrets.SPRING_SECURITY_CI_GCHAT_WEBHOOK_URL }}
+      java-version: '17'
+      runner: ${{ vars.UBUNTU_RUNS_ON }}
+    secrets:
+      docs-ssh-key: ${{ secrets.DOCS_SSH_KEY }}
+      docs-username: ${{ secrets.DOCS_USERNAME }}
+      docs-host: ${{ secrets.DOCS_HOST }}

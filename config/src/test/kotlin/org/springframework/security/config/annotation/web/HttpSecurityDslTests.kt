@@ -1,20 +1,9 @@
-@file:Suppress("DEPRECATION", "PLATFORM_CLASS_MAPPED_TO_KOTLIN", "UNCHECKED_CAST")
-
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
+
+@file:Suppress("DEPRECATION", "PLATFORM_CLASS_MAPPED_TO_KOTLIN", "UNCHECKED_CAST")
 
 package org.springframework.security.config.annotation.web
 
@@ -31,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpMethod
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.ProviderManager
 import org.springframework.security.authentication.TestingAuthenticationProvider
@@ -57,6 +47,8 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.config.annotation.EnableWebMvc
 
 /**
@@ -659,4 +651,57 @@ class HttpSecurityDslTests {
         }
     }
 
+    @Test
+    fun `HTTP security when disabled Csrf Bean`() {
+        this.spring.register(DisabledCsrfBeanConfig::class.java, BasicController::class.java).autowire()
+
+        this.mockMvc.post("/test1")
+            .andExpect {
+                status { isOk() }
+            }
+
+        this.mockMvc.post("/")
+            .andExpect {
+                status { isForbidden() }
+            }
+    }
+
+    @RestController
+    internal class BasicController {
+
+        @PostMapping("/")
+        fun post():String {
+            return "ok"
+        }
+
+        @PostMapping("/test1")
+        fun test1():String {
+            return "ok"
+        }
+    }
+
+    @Configuration
+    @EnableWebSecurity
+    open class DisabledCsrfBeanConfig {
+
+        @Bean
+        open fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+            http {
+                authorizeHttpRequests {
+                    authorize(HttpMethod.POST, "/test1", permitAll)
+                    authorize(anyRequest, authenticated)
+                }
+            }
+            return http.build()
+        }
+
+        @Bean
+        open fun csrfDsl(): HttpSecurityDsl.() -> Unit {
+            return {
+                csrf {
+                    disable()
+                }
+            }
+        }
+    }
 }

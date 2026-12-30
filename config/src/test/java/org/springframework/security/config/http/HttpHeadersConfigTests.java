@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.config.http;
@@ -27,6 +16,7 @@ import com.google.common.collect.ImmutableMap;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.xml.sax.SAXParseException;
 
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.BeanCreationException;
@@ -476,7 +466,9 @@ public class HttpHeadersConfigTests {
 		assertThatExceptionOfType(XmlBeanDefinitionStoreException.class)
 			.isThrownBy(() -> this.spring.configLocations(this.xml("DefaultsDisabledWithEmptyHpkp")).autowire())
 			.havingRootCause()
-			.withMessageContaining("The content of element 'hpkp' is not complete");
+			.isInstanceOf(SAXParseException.class)
+			.withMessageContaining("cvc-complex-type.2.4.b")
+			.withMessageContaining("hpkp");
 	}
 
 	@Test
@@ -484,7 +476,10 @@ public class HttpHeadersConfigTests {
 		assertThatExceptionOfType(XmlBeanDefinitionStoreException.class)
 			.isThrownBy(() -> this.spring.configLocations(this.xml("DefaultsDisabledWithEmptyPins")).autowire())
 			.havingRootCause()
-			.withMessageContaining("The content of element 'pins' is not complete");
+			.isInstanceOf(SAXParseException.class)
+			.withMessageContaining("cvc-complex-type.2.4.b")
+			.withMessageContaining("pins")
+			.withMessageNotContaining("hpkp");
 	}
 
 	@Test
@@ -719,6 +714,13 @@ public class HttpHeadersConfigTests {
 	public void configureWhenContentSecurityPolicyConfiguredWithEmptyDirectivesThenAutowireFails() {
 		assertThatExceptionOfType(BeanDefinitionParsingException.class).isThrownBy(
 				() -> this.spring.configLocations(this.xml("ContentSecurityPolicyWithEmptyDirectives")).autowire());
+	}
+
+	@Test
+	public void configureWhenContentSecurityPolicyDirectivesContainNoncePlaceholderThenAutowireFails() {
+		assertThatExceptionOfType(BeanDefinitionParsingException.class).isThrownBy(
+				() -> this.spring.configLocations(this.xml("ContentSecurityPolicyWithNonceBasedDirectives")).autowire())
+			.withMessageContaining("Nonce-based content-security-policy is not supported in XML configuration");
 	}
 
 	@Test

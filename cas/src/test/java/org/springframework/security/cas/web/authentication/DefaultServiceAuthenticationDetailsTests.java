@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.cas.web.authentication;
@@ -104,6 +93,53 @@ public class DefaultServiceAuthenticationDetailsTests {
 		this.details = new DefaultServiceAuthenticationDetails(this.casServiceUrl, this.request, this.artifactPattern);
 		String serviceUrl = this.details.getServiceUrl();
 		this.request.setQueryString("other=value&last=this");
+		assertThat(serviceUrl).isEqualTo(UrlUtils.buildFullRequestUrl(this.request));
+	}
+
+	@Test
+	public void getServiceUrlRepeatedTicketParams() throws Exception {
+		assertServiceUrlQuery("ticket=123&ticket=456", null);
+	}
+
+	@Test
+	public void getServiceUrlRepeatedTicketParamsAmongOthers() throws Exception {
+		assertServiceUrlQuery("ticket=123&other=value&ticket=456&last=this&ticket=789", "other=value&last=this");
+	}
+
+	@Test
+	public void getServiceUrlParamNameEndingWithTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("myticket=123", "myticket=123");
+		assertServiceUrlQuery("other=value&myticket=123&ticket=456", "other=value&myticket=123");
+	}
+
+	@Test
+	public void getServiceUrlParamNameStartingWithTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("ticketing=123&ticket=456", "ticketing=123");
+	}
+
+	@Test
+	public void getServiceUrlParamValueContainingTicketIsUnchanged() throws Exception {
+		assertServiceUrlQuery("other=ticket=123&ticket=456", "other=ticket=123");
+		assertServiceUrlQuery("other=a&ticket=1", "other=a");
+		assertServiceUrlQuery("other=a&b=ticket=1", "other=a&b=ticket=1");
+	}
+
+	@Test
+	public void getServiceUrlTicketParamWithoutValue() throws Exception {
+		assertServiceUrlQuery("other=value&ticket", "other=value");
+		assertServiceUrlQuery("ticket=&other=value", "other=value");
+	}
+
+	@Test
+	public void getServiceUrlPreservesOrderAndEncodingOfOtherParams() throws Exception {
+		assertServiceUrlQuery("b=2&a=%20x&ticket=123&b=3&c=a%26b", "b=2&a=%20x&b=3&c=a%26b");
+	}
+
+	private void assertServiceUrlQuery(String queryString, String expectedQuery) throws Exception {
+		this.request.setQueryString(queryString);
+		this.details = new DefaultServiceAuthenticationDetails(this.casServiceUrl, this.request, this.artifactPattern);
+		String serviceUrl = this.details.getServiceUrl();
+		this.request.setQueryString(expectedQuery);
 		assertThat(serviceUrl).isEqualTo(UrlUtils.buildFullRequestUrl(this.request));
 	}
 

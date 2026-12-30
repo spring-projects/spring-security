@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.client;
@@ -260,6 +249,22 @@ public class JdbcOAuth2AuthorizedClientServiceTests {
 				within(1, ChronoUnit.MILLIS));
 		assertThat(authorizedClient.getAccessToken().getScopes()).isEmpty();
 		assertThat(authorizedClient.getRefreshToken()).isNull();
+	}
+
+	@Test
+	public void saveAuthorizedClientWhenDPoPAccessTokenThenLoadReturnsDPoPAccessToken() {
+		Authentication principal = createPrincipal();
+		Instant issuedAt = Instant.now();
+		OAuth2AccessToken accessToken = new OAuth2AccessToken(OAuth2AccessToken.TokenType.DPOP, "dpop-access-token",
+				issuedAt, issuedAt.plusSeconds(300));
+		OAuth2AuthorizedClient expected = new OAuth2AuthorizedClient(this.clientRegistration, principal.getName(),
+				accessToken);
+		this.authorizedClientService.saveAuthorizedClient(expected, principal);
+		OAuth2AuthorizedClient authorizedClient = this.authorizedClientService
+			.loadAuthorizedClient(this.clientRegistration.getRegistrationId(), principal.getName());
+		assertThat(authorizedClient).isNotNull();
+		assertThat(authorizedClient.getAccessToken().getTokenType()).isEqualTo(OAuth2AccessToken.TokenType.DPOP);
+		assertThat(authorizedClient.getAccessToken().getTokenValue()).isEqualTo("dpop-access-token");
 	}
 
 	@Test

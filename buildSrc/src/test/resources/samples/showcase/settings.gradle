@@ -1,5 +1,9 @@
 import java.util.regex.Matcher
 
+plugins {
+	id 'io.spring.security.settings' version '1.1.11'
+}
+
 rootProject.name = 'spring-gradle-build-conventions-sample'
 
 

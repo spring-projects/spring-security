@@ -1,17 +1,6 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.cas.web;
@@ -231,8 +220,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 			super.successfulAuthentication(request, response, chain, authResult);
 			return;
 		}
-		this.logger.debug(
-				LogMessage.format("Authentication success. Updating SecurityContextHolder to contain: %s", authResult));
+		this.logger.debug(LogMessage.format("Set SecurityContextHolder to %s", authResult));
 
 		SecurityContext context = this.securityContextHolderStrategy.createEmptyContext();
 		context.setAuthentication(authResult);
@@ -271,7 +259,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 				}
 			}
 
-			this.logger.debug("Failed to obtain an artifact (cas ticket)");
+			this.logger.debug("Failed to find CAS ticket in request");
 			serviceTicket = "";
 		}
 		boolean serviceTicketRequest = serviceTicketRequest(request, response);
@@ -299,9 +287,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 		final boolean serviceTicketRequest = serviceTicketRequest(request, response);
 		final boolean result = serviceTicketRequest || proxyReceptorRequest(request)
 				|| (proxyTicketRequest(serviceTicketRequest, request));
-		if (this.logger.isDebugEnabled()) {
-			this.logger.debug("requiresAuthentication = " + result);
-		}
+		this.logger.trace(LogMessage.format("Request %s authentication", result ? "requires" : "does not require"));
 		return result;
 	}
 
@@ -391,7 +377,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 	 */
 	private boolean serviceTicketRequest(HttpServletRequest request, HttpServletResponse response) {
 		boolean result = super.requiresAuthentication(request, response);
-		this.logger.debug(LogMessage.format("serviceTicketRequest = %s", result));
+		this.logger.trace(LogMessage.format("Request %s a service ticket request", result ? "is" : "is not"));
 		return result;
 	}
 
@@ -405,7 +391,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 			return false;
 		}
 		boolean result = this.authenticateAllArtifacts && obtainArtifact(request) != null && !authenticated();
-		this.logger.debug(LogMessage.format("proxyTicketRequest = %s", result));
+		this.logger.trace(LogMessage.format("Request %s a proxy ticket request", result ? "is" : "is not"));
 		return result;
 	}
 
@@ -426,7 +412,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 	@SuppressWarnings("NullAway") // Dataflow analysis limitation
 	private boolean proxyReceptorRequest(HttpServletRequest request) {
 		final boolean result = proxyReceptorConfigured() && this.proxyReceptorMatcher.matches(request);
-		this.logger.debug(LogMessage.format("proxyReceptorRequest = %s", result));
+		this.logger.trace(LogMessage.format("Request %s a proxy receptor request", result ? "is" : "is not"));
 		return result;
 	}
 
@@ -437,7 +423,7 @@ public class CasAuthenticationFilter extends AbstractAuthenticationProcessingFil
 	 */
 	private boolean proxyReceptorConfigured() {
 		final boolean result = this.proxyGrantingTicketStorage != null && this.proxyReceptorMatcher != null;
-		this.logger.debug(LogMessage.format("proxyReceptorConfigured = %s", result));
+		this.logger.trace(LogMessage.format("Proxy receptor %s configured", result ? "is" : "is not"));
 		return result;
 	}
 

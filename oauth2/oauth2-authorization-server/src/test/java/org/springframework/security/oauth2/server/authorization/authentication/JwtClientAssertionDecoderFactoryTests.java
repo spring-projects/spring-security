@@ -1,28 +1,31 @@
 /*
- * Copyright 2004-present the original author or authors.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      https://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
  */
 
 package org.springframework.security.oauth2.server.authorization.authentication;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.junit.jupiter.api.Test;
 
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.TestRegisteredClients;
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
@@ -110,6 +113,51 @@ public class JwtClientAssertionDecoderFactoryTests {
 					.isEqualTo("Failed to find a Signature Verifier for Client: '" + registeredClient.getId()
 							+ "'. Check to ensure you have configured a valid JWS Algorithm: 'null'.");
 			});
+	}
+
+	@Test
+	public void createDecoderWhenClientSecretUpdatedThenNewSecretUsed() {
+		String clientSecretA = "secret-A-secret-A-secret-A-secret-A-0123456789";
+		String clientSecretB = "secret-B-secret-B-secret-B-secret-B-0123456789";
+		// @formatter:off
+		RegisteredClient registeredClient = TestRegisteredClients.registeredClient()
+				.clientSecret(clientSecretA)
+				.clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_JWT)
+				.clientSettings(ClientSettings.builder()
+						.tokenEndpointAuthenticationSigningAlgorithm(MacAlgorithm.HS256)
+						.build())
+				.build();
+		RegisteredClient updatedRegisteredClient = RegisteredClient.from(registeredClient)
+				.clientSecret(clientSecretB)
+				.build();
+		// @formatter:on
+		String assertionA = signedAssertion(registeredClient.getClientId(), clientSecretA);
+		String assertionB = signedAssertion(registeredClient.getClientId(), clientSecretB);
+
+		this.jwtDecoderFactory.setJwtValidatorFactory((client) -> (jwt) -> OAuth2TokenValidatorResult.success());
+
+		JwtDecoder jwtDecoderA = this.jwtDecoderFactory.createDecoder(registeredClient);
+		assertThat(jwtDecoderA.decode(assertionA)).isNotNull();
+		assertThat(this.jwtDecoderFactory.createDecoder(registeredClient)).isSameAs(jwtDecoderA);
+
+		JwtDecoder jwtDecoderB = this.jwtDecoderFactory.createDecoder(updatedRegisteredClient);
+		assertThat(jwtDecoderB).isNotSameAs(jwtDecoderA);
+		assertThat(jwtDecoderB.decode(assertionB)).isNotNull();
+		assertThatExceptionOfType(JwtException.class).isThrownBy(() -> jwtDecoderB.decode(assertionA));
+	}
+
+	private static String signedAssertion(String clientId, String clientSecret) {
+		JwsHeader jwsHeader = JwsHeader.with(MacAlgorithm.HS256).build();
+		Instant issuedAt = Instant.now();
+		JwtClaimsSet claims = JwtClaimsSet.builder()
+			.issuer(clientId)
+			.subject(clientId)
+			.issuedAt(issuedAt)
+			.expiresAt(issuedAt.plus(1, ChronoUnit.HOURS))
+			.build();
+		SecretKey secretKey = new SecretKeySpec(clientSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+		NimbusJwtEncoder jwtEncoder = NimbusJwtEncoder.withSecretKey(secretKey).build();
+		return jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims)).getTokenValue();
 	}
 
 }
