@@ -9,6 +9,7 @@ import java.net.URI;
 
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -175,6 +176,16 @@ public class WebSessionServerRequestCacheTests {
 		MockServerHttpRequest redirectRequest = MockServerHttpRequest.get(redirectUri).build();
 		ServerWebExchange redirectExchange = exchange.mutate().request(redirectRequest).build();
 		assertThat(this.cache.removeMatchingRequest(redirectExchange).block()).isNotNull();
+	}
+
+	@Test
+	public void getRedirectUriWhenSavedRequestIsProtocolRelativeUrlThenRedirectUriIsNull() {
+		URI requestUri = URI.create("https://example.com//evil.example.org/secured/");
+		MockServerWebExchange exchange = MockServerWebExchange
+			.from(MockServerHttpRequest.method(HttpMethod.GET, requestUri).accept(MediaType.TEXT_HTML));
+		this.cache.saveRequest(exchange).block();
+		URI saved = this.cache.getRedirectUri(exchange).block();
+		assertThat(saved).isNull();
 	}
 
 }
