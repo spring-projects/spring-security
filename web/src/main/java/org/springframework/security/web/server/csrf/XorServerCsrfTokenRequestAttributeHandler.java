@@ -89,7 +89,13 @@ public final class XorServerCsrfTokenRequestAttributeHandler extends ServerCsrfT
 		System.arraycopy(actualBytes, tokenSize, xoredCsrf, 0, tokenSize);
 
 		byte[] csrfBytes = xorCsrf(randomBytes, xoredCsrf);
-		return (csrfBytes != null) ? Utf8.decode(csrfBytes) : null;
+		try {
+			return (csrfBytes != null) ? Utf8.decode(csrfBytes) : null;
+		}
+		catch (IllegalArgumentException ex) {
+			logger.trace(LogMessage.format("Not returning the CSRF token since it's not UTF-8 encoded"), ex);
+			return null;
+		}
 	}
 
 	private static String createXoredCsrfToken(SecureRandom secureRandom, String token) {

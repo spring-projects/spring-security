@@ -198,6 +198,23 @@ public class XorCsrfChannelInterceptorTests {
 		// @formatter:on
 	}
 
+	// gh-20430
+	@Test
+	public void preSendWhenCsrfBytesIsNotUtf8ThenThrowsInvalidCsrfTokenException() {
+		/*
+		 * Token format: 3 random pad bytes + 3 padded bytes, which XOR to 0xFF.
+		 */
+		byte[] actualBytes = { 1, 1, 1, (byte) 0xFE, (byte) 0xFE, (byte) 0xFE };
+		String actualToken = Base64.getUrlEncoder().encodeToString(actualBytes);
+		CsrfToken csrfToken = new DefaultCsrfToken("header", "param", "abc");
+		this.messageHeaders.setNativeHeader(csrfToken.getHeaderName(), actualToken);
+		this.messageHeaders.getSessionAttributes().put(CsrfToken.class.getName(), csrfToken);
+		// @formatter:off
+		assertThatExceptionOfType(InvalidCsrfTokenException.class)
+				.isThrownBy(() -> this.interceptor.preSend(message(), mock(MessageChannel.class)));
+		// @formatter:on
+	}
+
 	private Message<String> message() {
 		return MessageBuilder.withPayload("message").copyHeaders(this.messageHeaders.toMap()).build();
 	}
