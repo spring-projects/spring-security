@@ -252,6 +252,23 @@ public class XorServerCsrfTokenRequestAttributeHandlerTests {
 		assertThat(tokenValue).isNull();
 	}
 
+	// gh-20430
+	@Test
+	public void resolveCsrfTokenValueWhenCsrfBytesIsNotUtf8ThenReturnsNull() {
+		/*
+		 * Token format: 3 random pad bytes + 3 padded bytes, which XOR to 0xFF.
+		 */
+		byte[] actualBytes = { 1, 1, 1, (byte) 0xFE, (byte) 0xFE, (byte) 0xFE };
+		String actualToken = Base64.getUrlEncoder().encodeToString(actualBytes);
+		this.exchange = MockServerWebExchange
+			.builder(MockServerHttpRequest.post("/")
+				.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+				.header(this.token.getHeaderName(), actualToken))
+			.build();
+		String tokenValue = this.handler.resolveCsrfTokenValue(this.exchange, this.token).block();
+		assertThat(tokenValue).isNull();
+	}
+
 	private static Answer<Void> fillByteArray() {
 		return (invocation) -> {
 			byte[] bytes = invocation.getArgument(0);
