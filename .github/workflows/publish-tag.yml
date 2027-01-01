@@ -50,7 +50,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    uses: spring-io/spring-security-actions/.github/workflows/publish-tag.yml@b2758b864dc2b8f565fe6ded12f94509777e0e6f # 0.0.45
     with:
       tag: ${{ inputs.tag || github.ref_name }}
       dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
