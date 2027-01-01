@@ -39,7 +39,7 @@ jobs:
     name: Build
     needs: setup
     if: needs.setup.outputs.snapshot == 'true'
-    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    uses: spring-io/spring-security-actions/.github/workflows/ci-build.yml@b2758b864dc2b8f565fe6ded12f94509777e0e6f # 0.0.45
     with:
       java-version: '25'
       runner: ${{ vars.UBUNTU_RUNS_ON }}
