@@ -386,21 +386,22 @@ public final class ServletOAuth2AuthorizedClientExchangeFilterFunction implement
 
 	@Override
 	public Mono<ClientResponse> filter(ClientRequest request, ExchangeFunction next) {
+		return mergeRequestAttributesIfNecessary(request).flatMap((req) -> doFilter(req, next));
+	}
+
+	private Mono<ClientResponse> doFilter(ClientRequest request, ExchangeFunction next) {
 		// @formatter:off
-		return mergeRequestAttributesIfNecessary(request)
+		return Mono.just(request)
 				.filter((req) -> req.attribute(OAUTH2_AUTHORIZED_CLIENT_ATTR_NAME).isPresent())
 				.flatMap((req) -> {
 					OAuth2AuthorizedClient authorizedClient = getOAuth2AuthorizedClient(req.attributes());
 					return (authorizedClient != null) ? reauthorizeClient(authorizedClient, req) : Mono.empty();
 				})
 				.switchIfEmpty(
-						Mono.defer(() ->
-							mergeRequestAttributesIfNecessary(request)
-								.flatMap((req) -> {
-									String clientRegistrationId = resolveClientRegistrationId(req);
-									return (clientRegistrationId != null) ? authorizeClient(clientRegistrationId, req) : Mono.empty();
-								})
-						)
+						Mono.defer(() -> {
+							String clientRegistrationId = resolveClientRegistrationId(request);
+							return (clientRegistrationId != null) ? authorizeClient(clientRegistrationId, request) : Mono.empty();
+						})
 				)
 				.map((authorizedClient) -> bearer(request, authorizedClient))
 				.flatMap((requestWithBearer) -> exchangeAndHandleResponse(requestWithBearer, next))
@@ -427,10 +428,9 @@ public final class ServletOAuth2AuthorizedClientExchangeFilterFunction implement
 	}
 
 	private Mono<ClientRequest> mergeRequestAttributesFromContext(ClientRequest request) {
-		ClientRequest.Builder builder = ClientRequest.from(request);
 		return Mono.deferContextual(Mono::just)
 			.cast(Context.class)
-			.map((ctx) -> builder.attributes((attrs) -> populateRequestAttributes(attrs, ctx)))
+			.map((ctx) -> ClientRequest.from(request).attributes((attrs) -> populateRequestAttributes(attrs, ctx)))
 			.map(ClientRequest.Builder::build);
 	}
 

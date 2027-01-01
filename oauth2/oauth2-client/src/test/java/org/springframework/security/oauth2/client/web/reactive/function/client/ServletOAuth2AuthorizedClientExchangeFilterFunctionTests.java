@@ -109,6 +109,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -726,6 +727,66 @@ public class ServletOAuth2AuthorizedClientExchangeFilterFunctionTests {
 				assertThat(ex).hasMessageContaining(expectedErrorCode);
 			});
 		assertThat(this.authenticationCaptor.getValue().getName()).isEqualTo(authorizedClient.getPrincipalName());
+		assertThat(this.attributesCaptor.getValue()).containsExactly(
+				entry(HttpServletRequest.class.getName(), servletRequest),
+				entry(HttpServletResponse.class.getName(), servletResponse));
+	}
+
+	// gh-17379
+	@Test
+	public void filterWhenUnauthorizedAndRequestResponseInReactorContextThenInvokeFailureHandler() {
+		OAuth2AuthorizedClient authorizedClient = new OAuth2AuthorizedClient(this.registration, "principalName",
+				this.accessToken);
+		MockHttpServletRequest servletRequest = new MockHttpServletRequest();
+		MockHttpServletResponse servletResponse = new MockHttpServletResponse();
+		ClientRequest request = ClientRequest.create(HttpMethod.GET, URI.create("https://example.com"))
+			.attributes(ServletOAuth2AuthorizedClientExchangeFilterFunction.oauth2AuthorizedClient(authorizedClient))
+			.build();
+		given(this.exchange.getResponse().statusCode()).willReturn(HttpStatus.UNAUTHORIZED);
+		given(this.exchange.getResponse().headers()).willReturn(mock(ClientResponse.Headers.class));
+		this.function.setAuthorizationFailureHandler(this.authorizationFailureHandler);
+		this.function.filter(request, this.exchange)
+			.contextWrite(context(servletRequest, servletResponse, this.authentication))
+			.block();
+		verify(this.authorizationFailureHandler).onAuthorizationFailure(this.authorizationExceptionCaptor.capture(),
+				this.authenticationCaptor.capture(), this.attributesCaptor.capture());
+		assertThat(this.authorizationExceptionCaptor.getValue())
+			.isInstanceOfSatisfying(ClientAuthorizationException.class, (ex) -> {
+				assertThat(ex.getClientRegistrationId()).isEqualTo(this.registration.getRegistrationId());
+				assertThat(ex.getError().getErrorCode()).isEqualTo(OAuth2ErrorCodes.INVALID_TOKEN);
+			});
+		assertThat(this.authenticationCaptor.getValue().getName()).isEqualTo(authorizedClient.getPrincipalName());
+		assertThat(this.attributesCaptor.getValue()).containsExactly(
+				entry(HttpServletRequest.class.getName(), servletRequest),
+				entry(HttpServletResponse.class.getName(), servletResponse));
+	}
+
+	// gh-17379
+	@Test
+	public void filterWhenSubscribedAgainThenInvokeFailureHandlerWithCurrentRequestResponse() {
+		OAuth2AuthorizedClient authorizedClient = new OAuth2AuthorizedClient(this.registration, "principalName",
+				this.accessToken);
+		given(this.authorizedClientRepository.loadAuthorizedClient(eq(this.registration.getRegistrationId()), any(),
+				any()))
+			.willReturn(authorizedClient);
+		ClientRequest request = ClientRequest.create(HttpMethod.GET, URI.create("https://example.com"))
+			.attributes(ServletOAuth2AuthorizedClientExchangeFilterFunction
+				.clientRegistrationId(this.registration.getRegistrationId()))
+			.build();
+		given(this.exchange.getResponse().statusCode()).willReturn(HttpStatus.UNAUTHORIZED);
+		given(this.exchange.getResponse().headers()).willReturn(mock(ClientResponse.Headers.class));
+		this.function.setAuthorizationFailureHandler(this.authorizationFailureHandler);
+		Mono<ClientResponse> response = this.function.filter(request, this.exchange);
+		response.contextWrite(context(new MockHttpServletRequest(), new MockHttpServletResponse(), this.authentication))
+			.block();
+		MockHttpServletRequest servletRequest = new MockHttpServletRequest();
+		MockHttpServletResponse servletResponse = new MockHttpServletResponse();
+		Authentication authentication = new TestingAuthenticationToken("test2", "this");
+		response.contextWrite(context(servletRequest, servletResponse, authentication)).block();
+		verify(this.authorizedClientRepository).loadAuthorizedClient(this.registration.getRegistrationId(),
+				authentication, servletRequest);
+		verify(this.authorizationFailureHandler, times(2)).onAuthorizationFailure(any(), any(),
+				this.attributesCaptor.capture());
 		assertThat(this.attributesCaptor.getValue()).containsExactly(
 				entry(HttpServletRequest.class.getName(), servletRequest),
 				entry(HttpServletResponse.class.getName(), servletResponse));
