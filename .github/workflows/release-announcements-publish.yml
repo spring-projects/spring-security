@@ -19,7 +19,7 @@ jobs:
       contents: write
       issues: read
       pull-requests: read
-    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-publish.yml@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+    uses: spring-io/spring-security-actions/.github/workflows/release-announcements-publish.yml@b2758b864dc2b8f565fe6ded12f94509777e0e6f # 0.0.45
     with:
       version: ${{ inputs.version }}
     secrets:
