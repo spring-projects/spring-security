@@ -26,7 +26,7 @@ jobs:
       - id: environment
         name: Compute Build Environment
         uses: spring-io/spring-security-actions/compute-build-environment@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
-      - uses: spring-io/spring-security-actions/pr-build@10270927bb15018923405ae2fdd626d8c2896e5a # 0.0.44
+      - uses: spring-io/spring-security-actions/pr-build@b2758b864dc2b8f565fe6ded12f94509777e0e6f # 0.0.45
         env:
           ORG_GRADLE_PROJECT_releaseChannel: ${{ steps.environment.outputs.release-channel }}
           ORG_GRADLE_PROJECT_artifactoryUsername: ${{ secrets.ARTIFACTORY_RO_USERNAME || '' }}
